@@ -146,6 +146,16 @@ static void AText(NSString *text,NSRect box,CGFloat size,BOOL mono) {
 @end
 
 @implementation PFTableView (AssemblyView)
+- (void)routerRecovery:(id)sender {
+    if([self extraIsOpen] || self.assemblyBusy) return;
+    NSAlert *alert=[[[NSAlert alloc] init] autorelease];
+    alert.messageText=@"Przywróć Wi-Fi · Archer MR200";
+    alert.informativeText=@"Na routerze\nNaciśnij przycisk opisany Wi-Fi ON/OFF z tyłu routera. Zaczekaj, aż zapali się kontrolka Wi-Fi, i połącz Maca z siecią. Nie używaj WPS/RESET — ten przycisk może przywrócić ustawienia fabryczne.\n\nPrzez panel routera\nPodłącz Maca kablem Ethernet do portu LAN routera (może być potrzebna przejściówka). Otwórz panel, zaloguj się i przejdź do Basic / Podstawowe → Wireless / Sieć bezprzewodowa. Włącz sieci 2,4 GHz i 5 GHz, potem zapisz.\n\nPrzez wyłączoną sieć Wi-Fi gra nie wyśle polecenia włączenia. Ta pomoc działa bez internetu. Jeśli wcześniej ustawiono harmonogram w routerze, Wi-Fi wróci po zakończeniu przerwy.";
+    [alert addButtonWithTitle:@"Gotowe"];
+    [alert addButtonWithTitle:@"Otwórz panel routera"];
+    if([self runAlert:alert]==NSAlertSecondButtonReturn)
+        [[NSWorkspace sharedWorkspace] openURL:[NSURL URLWithString:@"http://192.168.1.1/"]];
+}
 - (void)showExtras:(id)sender {
     if([self extraIsOpen]) return;
     if((self.dialogOpen && !self.choosingGame) || self.assemblyBusy) return;

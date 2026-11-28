@@ -73,6 +73,7 @@
 
 @interface PFTableView (AssemblyView)
 - (void)showExtras:(id)sender;
+- (void)routerRecovery:(id)sender;
 - (void)assemblyParadeFinished;
 - (void)nose:(id)sender;
 - (void)cpuRace:(id)sender;

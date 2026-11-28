@@ -28,6 +28,7 @@
     [gameMenu addItem:[self item:@"Ucieczka Fortela — ustawienia…" action:@selector(escapeSettings:) key:@"" target:self.table]];
     [gameMenu addItem:[self item:@"Fortel wygina pulpit…" action:@selector(bendDesktop:) key:@"" target:self.table]];
     [gameMenu addItem:[self item:@"Wehikuł czasu…" action:@selector(timeMachine:) key:@"t" target:self.table]];
+    [gameMenu addItem:[self item:@"Przywróć Wi-Fi — pomoc…" action:@selector(routerRecovery:) key:@"" target:self.table]];
     [gameItem setSubmenu:gameMenu];
     NSMenuItem *windowItem=[[[NSMenuItem alloc] init] autorelease]; [bar addItem:windowItem]; NSMenu *windowMenu=[[[NSMenu alloc] initWithTitle:@"Okno"] autorelease];
     [windowMenu addItemWithTitle:@"Minimalizuj" action:@selector(performMiniaturize:) keyEquivalent:@"m"]; [windowMenu addItemWithTitle:@"Powiększ" action:@selector(performZoom:) keyEquivalent:@""]; [windowItem setSubmenu:windowMenu]; [NSApp setWindowsMenu:windowMenu]; [NSApp setMainMenu:bar];
