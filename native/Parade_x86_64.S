@@ -2,23 +2,40 @@
 .text
 .macro ENTER
  pushq %rbp
+ .cfi_def_cfa_offset 16
+ .cfi_offset %rbp,-16
  movq %rsp,%rbp
+ .cfi_def_cfa_register %rbp
  pushq %rbx
+ .cfi_offset %rbx,-24
  pushq %r12
+ .cfi_offset %r12,-32
  pushq %r13
+ .cfi_offset %r13,-40
  pushq %r14
+ .cfi_offset %r14,-48
  pushq %r15
+ .cfi_offset %r15,-56
  subq $(8),%rsp
 .endm
 .macro LEAVE
+ .cfi_remember_state
  addq $(8),%rsp
  popq %r15
+ .cfi_restore %r15
  popq %r14
+ .cfi_restore %r14
  popq %r13
+ .cfi_restore %r13
  popq %r12
+ .cfi_restore %r12
  popq %rbx
+ .cfi_restore %rbx
  popq %rbp
+ .cfi_restore %rbp
+ .cfi_def_cfa %rsp,8
  ret
+ .cfi_restore_state
 .endm
 .macro MSG selector
  movq S_\selector(%rip),%rsi
@@ -37,6 +54,7 @@
 
 // Register classes and cache selectors once.
 _pfa_initialize:
+.cfi_startproc
  ENTER
  cmpq $0,V_viewClass(%rip)
  jne Linit_done
@@ -110,25 +128,38 @@ Lmake_view:
  callq _objc_registerClassPair
 Linit_done:
  LEAVE
+.cfi_endproc
 _pfa_yes:
+.cfi_startproc
  movl $1,%eax
  ret
 
 // C UTF-8 string -> owned CFString (toll-free bridged to NSString).
+.cfi_endproc
 _pfa_string:
+.cfi_startproc
  movq %rdi,%rsi
  xorl %edi,%edi
  movl $0x08000100,%edx
  jmp _CFStringCreateWithCString
 
 // Resource basename -> owned CGImage, or NULL. The decoder is system AppKit.
+.cfi_endproc
 _pfa_resource:
+.cfi_startproc
  ENTER
+ xorl %ebx,%ebx
+ xorl %r13d,%r13d
+ xorl %r14d,%r14d
  callq _pfa_string
  movq %rax,%r12
+ testq %rax,%rax
+ jz Lresource_release
  leaq ext_png(%rip),%rdi
  callq _pfa_string
  movq %rax,%r13
+ testq %rax,%rax
+ jz Lresource_release
  movq C_NSBundle(%rip),%rdi
  MSG bundle
  movq %rax,%rdi
@@ -136,6 +167,8 @@ _pfa_resource:
  movq %r13,%rcx
  MSG resource
  movq %rax,%r14
+ testq %rax,%rax
+ jz Lresource_release
  movq C_NSImage(%rip),%rdi
  MSG alloc
  movq %rax,%rdi
@@ -156,26 +189,39 @@ Lresource_release:
  movq %rbx,%rdi
  MSG release
  movq %r12,%rdi
+ testq %rdi,%rdi
+ jz Lresource_extension
  callq _CFRelease
+Lresource_extension:
  movq %r13,%rdi
+ testq %rdi,%rdi
+ jz Lresource_done
  callq _CFRelease
+Lresource_done:
  movq %r14,%rax
  LEAVE
 
 // CGContextDrawImage helper. rdi=context, rsi=image; xmm0..3=x,y,w,h.
+.cfi_endproc
 _pfa_image_rect:
+.cfi_startproc
  subq $40,%rsp
+ .cfi_def_cfa_offset 48
  movsd %xmm0,(%rsp)
  movsd %xmm1,8(%rsp)
  movsd %xmm2,16(%rsp)
  movsd %xmm3,24(%rsp)
  callq _CGContextDrawImage
  addq $40,%rsp
+ .cfi_def_cfa_offset 8
  ret
 
 // Create a rounded rectangle path from x/y/w/h in xmm0..3, radius xmm4.
+.cfi_endproc
 _pfa_round_path:
+.cfi_startproc
  subq $40,%rsp
+ .cfi_def_cfa_offset 48
  movsd %xmm0,(%rsp)
  movsd %xmm1,8(%rsp)
  movsd %xmm2,16(%rsp)
@@ -185,13 +231,18 @@ _pfa_round_path:
  xorl %edi,%edi
  callq _CGPathCreateWithRoundedRect
  addq $40,%rsp
+ .cfi_def_cfa_offset 8
  ret
 
 // Setup a fixed 256 x 256 RGBA bitmap context on caller-owned static storage.
+.cfi_endproc
 _pfa_bitmap:
+.cfi_startproc
  ENTER
  movq %rdi,%r12
  callq _CGColorSpaceCreateDeviceRGB
+ testq %rax,%rax
+ jz Lbitmap_done
  movq %rax,%r13
  subq $16,%rsp
  movq $1,(%rsp) // kCGImageAlphaPremultipliedLast, default byte order
@@ -207,10 +258,13 @@ _pfa_bitmap:
  movq %r13,%rdi
  callq _CGColorSpaceRelease
  movq %r12,%rax
+Lbitmap_done:
  LEAVE
 
+.cfi_endproc
 .globl _PFParadeStart
 _PFParadeStart:
+.cfi_startproc
  ENTER
  cmpl $0,V_active(%rip)
  jne Lstart_busy
@@ -286,7 +340,11 @@ Lhave_screen:
  testq %rax,%rax
  jz Lstart_fail
  callq _pfa_mosaic
+ cmpq $0,V_photoImage(%rip)
+ je Lstart_fail
  callq _pfa_create_paths
+ testl %eax,%eax
+ jz Lstart_fail
  // Decode the eight sprites once.
  leaq sprite_cards(%rip),%r15
  cmpl $0,V_mode(%rip)
@@ -312,6 +370,8 @@ Lsprite_load:
  MSG initFrame
  ENDRECT
  movq %rax,V_view(%rip)
+ testq %rax,%rax
+ jz Lstart_fail
  movq V_windowClass(%rip),%rdi
  MSG alloc
  movq %rax,%rdi
@@ -322,6 +382,8 @@ Lsprite_load:
  MSG initWindow
  ENDRECT
  movq %rax,V_window(%rip)
+ testq %rax,%rax
+ jz Lstart_fail
  movq %rax,%rdi
  xorl %edx,%edx
  MSG releasedClosed
@@ -353,9 +415,13 @@ Lsprite_load:
  MSG initFrame
  ENDRECT
  movq %rax,%rbx
+ testq %rax,%rax
+ jz Lstart_fail
  leaq text_stop(%rip),%rdi
  callq _pfa_string
  movq %rax,%r12
+ testq %rax,%rax
+ jz Lstart_button_fail
  movq %rbx,%rdi
  movq %rax,%rdx
  MSG title
@@ -403,6 +469,8 @@ Lsprite_load:
  xorl %r8d,%r8d
  movl $1,%r9d
  MSG timer
+ testq %rax,%rax
+ jz Lstart_fail
  movq %rax,%rdi
  MSG retain
  movq %rax,V_timer(%rip)
@@ -411,6 +479,9 @@ Lsprite_load:
  MSG tolerance
  movl $1,%eax
  LEAVE
+Lstart_button_fail:
+ movq %rbx,%rdi
+ MSG release
 Lstart_fail:
  callq _PFParadeCancel
 Lstart_busy:
@@ -419,7 +490,9 @@ Lstart_busy:
 
 // Smooth movement through five desktop waypoints. xmm0 = progress [0,1].
 // Returns x/y in xmm0/xmm1. No allocations or calls; scalar SSE2 arithmetic.
+.cfi_endproc
 _pfa_position:
+.cfi_startproc
  maxsd K_zero(%rip),%xmm0
  minsd K_one(%rip),%xmm0
  comisd K_t22(%rip),%xmm0
@@ -481,8 +554,10 @@ Lpos_interpolate:
  movapd %xmm4,%xmm0
  movapd %xmm5,%xmm1
  ret
+.cfi_endproc
 .globl _PFParadePosition
 _PFParadePosition:
+.cfi_startproc
  ENTER
  movq %rdi,%r12
  callq _pfa_position
@@ -491,8 +566,11 @@ _PFParadePosition:
  LEAVE
 
 // A staggered procession follows the same curve. edi=index, xmm0=progress.
+.cfi_endproc
 _pfa_tile_position:
+.cfi_startproc
  subq $8,%rsp
+ .cfi_def_cfa_offset 16
  movl %edi,%r10d
  movapd %xmm0,%xmm13
  cvtsi2sdl %edi,%xmm8
@@ -515,10 +593,13 @@ Ltile_plus:
  addsd %xmm8,%xmm1
 Ltile_done:
  addq $8,%rsp
+ .cfi_def_cfa_offset 8
  ret
 
 // Bounds are minX,minY,maxX,maxY, including shadows and all eight sprites.
+.cfi_endproc
 _pfa_bounds:
+.cfi_startproc
  ENTER
  movsd V_t(%rip),%xmm0
  callq _pfa_position
@@ -557,7 +638,9 @@ Lbounds_loop:
  LEAVE
 
 // Six mosaic stages, ten frames apart.
+.cfi_endproc
 _pfa_mosaic:
+.cfi_startproc
  ENTER
  movl V_frame(%rip),%eax
  xorl %edx,%edx
@@ -627,7 +710,9 @@ Lmosaic_image:
 Lmosaic_done:
  LEAVE
 
+.cfi_endproc
 _pfa_tick:
+.cfi_startproc
  ENTER
  cmpl $0,V_active(%rip)
  je Ltick_done
@@ -650,6 +735,8 @@ _pfa_tick:
  movdqu %xmm0,V_previousBounds(%rip)
  movdqu %xmm1,V_previousBounds+16(%rip)
  callq _pfa_mosaic
+ cmpq $0,V_photoImage(%rip)
+ je Ltick_finish
  callq _pfa_bounds
  movsd V_bounds(%rip),%xmm0
  movsd V_bounds+8(%rip),%xmm1
@@ -676,7 +763,9 @@ Ltick_finish:
  LEAVE
 
 // Paths are reused across frames.
+.cfi_endproc
 _pfa_create_paths:
+.cfi_startproc
  ENTER
  movsd K_minus95(%rip),%xmm0
  movsd K_minus108(%rip),%xmm1
@@ -685,6 +774,8 @@ _pfa_create_paths:
  movsd K_21(%rip),%xmm4
  callq _pfa_round_path
  movq %rax,V_framePath(%rip)
+ testq %rax,%rax
+ jz Lpaths_done
  movsd K_minus86(%rip),%xmm0
  movsd K_minus99(%rip),%xmm1
  movsd K_172(%rip),%xmm2
@@ -692,6 +783,8 @@ _pfa_create_paths:
  movsd K_13(%rip),%xmm4
  callq _pfa_round_path
  movq %rax,V_photoPath(%rip)
+ testq %rax,%rax
+ jz Lpaths_done
  movsd K_minus55(%rip),%xmm0
  movsd K_minus113(%rip),%xmm1
  movsd K_110(%rip),%xmm2
@@ -699,15 +792,23 @@ _pfa_create_paths:
  movsd K_14(%rip),%xmm4
  callq _pfa_round_path
  movq %rax,V_plaquePath(%rip)
+ testq %rax,%rax
+ setne %al
+ movzbl %al,%eax
+Lpaths_done:
  LEAVE
 
+.cfi_endproc
 _pfa_gold_fill:
+.cfi_startproc
  movsd K_goldR(%rip),%xmm0
  movsd K_goldG(%rip),%xmm1
  movsd K_goldB(%rip),%xmm2
  movsd K_one(%rip),%xmm3
  jmp _CGContextSetRGBFillColor
+.cfi_endproc
 _pfa_gold_stroke:
+.cfi_startproc
  movsd K_goldR(%rip),%xmm0
  movsd K_goldG(%rip),%xmm1
  movsd K_goldB(%rip),%xmm2
@@ -715,7 +816,9 @@ _pfa_gold_stroke:
  jmp _CGContextSetRGBStrokeColor
 
 // NSView drawRect: implementation. Drawing stays within AppKit's dirty clip.
+.cfi_endproc
 _pfa_draw:
+.cfi_startproc
  ENTER
  cmpl $0,V_active(%rip)
  je Ldraw_done
@@ -862,7 +965,9 @@ Lsprite_angle:
 Ldraw_done:
  LEAVE
 
+.cfi_endproc
 _pfa_key:
+.cfi_startproc
  ENTER
  movq %rdx,%rdi
  MSG keyCode
@@ -872,12 +977,16 @@ _pfa_key:
 Lkey_done:
  LEAVE
 
+.cfi_endproc
 .globl _PFParadeIsActive
 _PFParadeIsActive:
+.cfi_startproc
  movl V_active(%rip),%eax
  ret
 
+.cfi_endproc
 _pfa_finish:
+.cfi_startproc
  ENTER
  cmpl $0,V_active(%rip)
  je Lfinish_done
@@ -893,8 +1002,10 @@ _pfa_finish:
 Lfinish_done:
  LEAVE
 
+.cfi_endproc
 .globl _PFParadeCancel
 _PFParadeCancel:
+.cfi_startproc
  ENTER
  cmpl $0,V_active(%rip)
  je Lcancel_done
@@ -957,6 +1068,7 @@ Lrelease_path_next:
 Lcancel_done:
  LEAVE
 
+.cfi_endproc
 .section __TEXT,__const
 .p2align 3
 K_zero: .double 0.0
@@ -1256,13 +1368,27 @@ V_sprites: .quad 0,0,0,0,0,0,0,0
 
 #ifdef PF_PARADE_TESTING
 .text
+.globl _PFParadeTestResource
+_PFParadeTestResource:
+.cfi_startproc
+ ENTER
+ movq %rdi,%r12
+ callq _pfa_initialize
+ movq %r12,%rdi
+ callq _pfa_resource
+ LEAVE
+
+.cfi_endproc
 .globl _PFParadeTestView
 _PFParadeTestView:
+.cfi_startproc
  movq V_view(%rip),%rax
  ret
 
+.cfi_endproc
 .globl _PFParadeTestResourceCount
 _PFParadeTestResourceCount:
+.cfi_startproc
  xorl %eax,%eax
  leaq V_sprites(%rip),%rdx
  movl $8,%ecx
@@ -1282,16 +1408,20 @@ Ltest_next:
  .endr
  ret
 
+.cfi_endproc
 .text
 .globl _PFParadeTestConfigure
 _PFParadeTestConfigure:
+.cfi_startproc
  movsd %xmm0,V_width(%rip)
  movsd %xmm1,V_height(%rip)
  movsd %xmm2,V_homeX(%rip)
  movsd %xmm3,V_homeY(%rip)
  ret
+.cfi_endproc
 .globl _PFParadeTestBounds
 _PFParadeTestBounds:
+.cfi_startproc
  ENTER
  movq %rsi,%r12
  cvtsi2sdl %edi,%xmm0
@@ -1303,8 +1433,10 @@ _PFParadeTestBounds:
  movdqu %xmm0,(%r12)
  movdqu %xmm1,16(%r12)
  LEAVE
+.cfi_endproc
 .globl _PFParadeTestMosaic
 _PFParadeTestMosaic:
+.cfi_startproc
  ENTER
  movq %rdx,%r12
  movl %esi,V_frame(%rip)
@@ -1328,4 +1460,5 @@ _PFParadeTestMosaic:
  callq _CGContextRelease
  movq $0,V_bitmap(%rip)
  LEAVE
+.cfi_endproc
 #endif

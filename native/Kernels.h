@@ -9,6 +9,8 @@ typedef struct {
     uint8_t rank,suit,targetRank,targetSuit,count,capacity,kind,freeCell;
 } PFCardMove;
 int PFCardAcceptC(const PFCardMove *move);
+// Buffers must be disjoint or identical, with at least length accessible bytes.
+// Unaligned addresses and zero length are supported.
 void PFXorBytesC(uint8_t *destination,const uint8_t *source,size_t length);
 typedef int (*PFCheck)(const PFMask *,const PFMask *,const PFMask *,const PFMask *);
 int PFCanRemoveC(const PFMask *above,const PFMask *left,const PFMask *right,const PFMask *present);

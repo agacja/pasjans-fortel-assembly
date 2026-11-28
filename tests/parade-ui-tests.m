@@ -4,6 +4,8 @@
 #include <stdio.h>
 NSView *PFParadeTestView(void);
 unsigned PFParadeTestResourceCount(void);
+CGImageRef PFParadeTestResource(const char *);
+int PFAuditCall(void (*)(void),const uintptr_t[6],double);
 @interface ParadeOwner : NSObject
 @property unsigned completions;
 @end
@@ -17,15 +19,18 @@ int main(void) {
         [window setReleasedWhenClosed:NO];
         NSImage *photo=[[NSImage alloc] initWithContentsOfFile:[[NSBundle mainBundle] pathForResource:@"card-photo" ofType:@"png"]];assert(photo);
         ParadeOwner *owner=[[ParadeOwner alloc] init];
+        assert(!PFParadeTestResource("missing-fortel-test-sprite"));
+        CGImageRef sprite=PFParadeTestResource("parade-card-0");assert(sprite);CGImageRelease(sprite);
         assert(!PFParadeStart(window,nil,0,owner));assert(!PFParadeTestResourceCount());
         for(unsigned i=0;i<24;i++) {
             @autoreleasepool {
-                assert(PFParadeStart(window,photo,i%2,owner));assert(PFParadeIsActive());
+                uintptr_t args[6]={(uintptr_t)window,(uintptr_t)photo,i%2,(uintptr_t)owner,0,0};
+                assert(PFAuditCall((void (*)(void))PFParadeStart,args,0));assert(PFParadeIsActive());
                 assert(!PFParadeStart(window,photo,0,owner));
                 if(i%2) {
                     NSEvent *escape=[NSEvent keyEventWithType:NSKeyDown location:NSZeroPoint modifierFlags:0 timestamp:0 windowNumber:0 context:nil characters:@"\033" charactersIgnoringModifiers:@"\033" isARepeat:NO keyCode:53];
                     [PFParadeTestView() keyDown:escape];
-                } else PFParadeCancel();
+                } else assert(PFAuditCall((void (*)(void))PFParadeCancel,args,0));
                 assert(!PFParadeIsActive());assert(!PFParadeTestResourceCount());PFParadeCancel();
             }
         }

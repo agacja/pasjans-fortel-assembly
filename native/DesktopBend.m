@@ -25,9 +25,12 @@
 static NSBitmapImageRep *Bitmap(NSInteger w,NSInteger h) {
     return [[[NSBitmapImageRep alloc] initWithBitmapDataPlanes:NULL pixelsWide:w pixelsHigh:h bitsPerSample:8 samplesPerPixel:4 hasAlpha:YES isPlanar:NO colorSpaceName:NSDeviceRGBColorSpace bytesPerRow:w*4 bitsPerPixel:32] autorelease];
 }
-static void CopyImage(CGImageRef image,NSBitmapImageRep *bitmap) {
+static BOOL CopyImage(CGImageRef image,NSBitmapImageRep *bitmap) {
+    if(!image || !bitmap.bitmapData) return NO;
     NSGraphicsContext *context=[NSGraphicsContext graphicsContextWithBitmapImageRep:bitmap];
+    if(!context.graphicsPort) return NO;
     CGContextDrawImage((CGContextRef)context.graphicsPort,CGRectMake(0,0,bitmap.pixelsWide,bitmap.pixelsHigh),image);
+    return YES;
 }
 @implementation PFBendView
 - (BOOL)acceptsFirstResponder { return YES; }
@@ -83,6 +86,12 @@ static void CopyImage(CGImageRef image,NSBitmapImageRep *bitmap) {
 - (void)dealloc { [self stop];[_source release];[_pixels release];[_dogSource release];[_dogPixels release];[_sprites release];[super dealloc]; }
 @end
 @implementation PFTableView (DesktopBend)
+- (void)bendUnavailable {
+    self.dialogOpen=self.choosingGame;[self syncTimer];
+    NSAlert *alert=[[[NSAlert alloc] init] autorelease];alert.messageText=@"Nie udało się przygotować pokazu";
+    alert.informativeText=@"Brakuje grafiki lub pamięci na animację. Możesz dalej grać i spróbować ponownie później.";
+    [alert addButtonWithTitle:@"Wróć do gry"];[self runAlert:alert];
+}
 - (void)bendDesktop:(id)sender {
     if([self extraIsOpen]) return;
     if(self.bendView || self.assemblyBusy || self.finishTimer || (self.dialogOpen && !self.choosingGame)) return;
@@ -112,28 +121,30 @@ static void CopyImage(CGImageRef image,NSBitmapImageRep *bitmap) {
         if(choice==NSAlertFirstButtonReturn) screenshot=CGWindowListCreateImage(CGDisplayBounds(display),kCGWindowListOptionOnScreenOnly,kCGNullWindowID,kCGWindowImageDefault);
     }
     if(choice==NSAlertSecondButtonReturn) {
-        NSBitmapImageRep *rep=[self bitmapImageRepForCachingDisplayInRect:self.bounds];[self cacheDisplayInRect:self.bounds toBitmapImageRep:rep];screenshot=CGImageRetain(rep.CGImage);
+        NSBitmapImageRep *rep=[self bitmapImageRepForCachingDisplayInRect:self.bounds];if(rep) [self cacheDisplayInRect:self.bounds toBitmapImageRep:rep];screenshot=rep.CGImage?CGImageRetain(rep.CGImage):NULL;
     }
     if(!screenshot) {
         NSAlert *failed=[[[NSAlert alloc] init] autorelease];failed.messageText=@"Nie udało się pobrać pulpitu";
         failed.informativeText=@"Jeśli właśnie włączono zgodę, uruchom grę ponownie. Możesz też użyć stołu gry.";
         [failed addButtonWithTitle:@"Uruchom ze stołem gry"];[failed addButtonWithTitle:@"Anuluj"];
         if([self runAlert:failed]!=NSAlertFirstButtonReturn) return;
-        NSBitmapImageRep *rep=[self bitmapImageRepForCachingDisplayInRect:self.bounds];[self cacheDisplayInRect:self.bounds toBitmapImageRep:rep];screenshot=rep.CGImage?CGImageRetain(rep.CGImage):NULL;
-        if(!screenshot) return;
+        NSBitmapImageRep *rep=[self bitmapImageRepForCachingDisplayInRect:self.bounds];if(rep) [self cacheDisplayInRect:self.bounds toBitmapImageRep:rep];screenshot=rep.CGImage?CGImageRetain(rep.CGImage):NULL;
+        if(!screenshot) { [self bendUnavailable];return; }
     }
     self.dialogOpen=YES;[self syncTimer];
     PFBendView *view=[[[PFBendView alloc] initWithFrame:NSMakeRect(0,0,screen.frame.size.width,screen.frame.size.height)] autorelease];view.owner=self;
     NSInteger width=384,height=MAX(128,MIN(512,lround(width*screen.frame.size.height/screen.frame.size.width)));
-    view.source=Bitmap(width,height);view.pixels=Bitmap(width,height);CopyImage(screenshot,view.source);CGImageRelease(screenshot);
-    view.dogSource=Bitmap(256,256);view.dogPixels=Bitmap(256,256);CopyImage([self.cardPhoto CGImageForProposedRect:NULL context:nil hints:nil],view.dogSource);
+    view.source=Bitmap(width,height);view.pixels=Bitmap(width,height);BOOL captured=CopyImage(screenshot,view.source);CGImageRelease(screenshot);
+    view.dogSource=Bitmap(256,256);view.dogPixels=Bitmap(256,256);
+    if(!captured || !view.pixels.bitmapData || !view.dogPixels.bitmapData || !CopyImage([self.cardPhoto CGImageForProposedRect:NULL context:nil hints:nil],view.dogSource)) { [self bendUnavailable];return; }
     NSMutableArray *sprites=[NSMutableArray array];
     for(NSUInteger i=0;i<8;i++) {
         NSImage *image=[[[NSImage alloc] initWithContentsOfFile:[[NSBundle mainBundle] pathForResource:[NSString stringWithFormat:@"parade-card-%lu",(unsigned long)i] ofType:@"png"]] autorelease];
         if(image) [sprites addObject:image];
     }
-    if(sprites.count!=8) { self.dialogOpen=self.choosingGame;[self syncTimer];return; }view.sprites=sprites;
+    if(sprites.count!=8) { [self bendUnavailable];return; }view.sprites=sprites;
     PFBendWindow *window=[[[PFBendWindow alloc] initWithContentRect:screen.frame styleMask:NSBorderlessWindowMask backing:NSBackingStoreBuffered defer:NO] autorelease];
+    if(!window) { [self bendUnavailable];return; }
     window.releasedWhenClosed=NO;window.opaque=NO;window.backgroundColor=[NSColor clearColor];window.hasShadow=NO;window.level=NSFloatingWindowLevel;window.contentView=view;
     self.bendView=view;self.bendWindow=window;[window makeKeyAndOrderFront:nil];[window makeFirstResponder:view];[view start];
 }

@@ -3,6 +3,7 @@
 .p2align 4
 .globl _PFCanRemoveAsm
 _PFCanRemoveAsm:
+.cfi_startproc
     // rdi=above, rsi=left, rdx=right, rcx=present, each three uint64s.
     movdqu (%rcx), %xmm0
     movq 16(%rcx), %rax
@@ -45,9 +46,11 @@ Lfree:
     movl $1, %eax
     ret
 
+.cfi_endproc
 .p2align 4
 .globl _PFFillPixelsAsm
 _PFFillPixelsAsm:
+.cfi_startproc
     // rdi=destination, esi=RGBA pixel, rdx=pixel count. Unaligned is allowed.
     movd %esi, %xmm0
     pshufd $0, %xmm0, %xmm0
@@ -71,9 +74,11 @@ Ldone:
     ret
 
 // Microscope trace: output contains the actual RAX, RCX, R8 values below.
+.cfi_endproc
 .p2align 4
 .globl _PFIntersectionAsm
 _PFIntersectionAsm:
+.cfi_startproc
     movq (%rdi), %rax
     andq (%rsi), %rax
     movq 8(%rdi), %rcx
@@ -85,9 +90,11 @@ _PFIntersectionAsm:
     movq %r8, 16(%rdx)
     ret
 
+.cfi_endproc
 .p2align 4
 .globl _PFCardAcceptAsm
 _PFCardAcceptAsm:
+.cfi_startproc
     // rdi points to PFCardMove (eight bytes). Only caller-saved registers change.
     xorl %eax,%eax
     movzbl 6(%rdi),%ecx
@@ -145,9 +152,11 @@ Lcard_yes:
     movl $1,%eax
     ret
 
+.cfi_endproc
 .p2align 4
 .globl _PFXorBytesAsm
 _PFXorBytesAsm:
+.cfi_startproc
     cmpq $16,%rdx
     jb Lxor_tail
 Lxor_vector:
@@ -172,3 +181,4 @@ Lxor_byte:
     jnz Lxor_byte
 Lxor_done:
     ret
+.cfi_endproc

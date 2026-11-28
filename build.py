@@ -22,7 +22,7 @@ for folder in (OUT, PACKAGE, CONTENTS / 'MacOS', RESOURCES, WORK):
 plist = {
     'CFBundleExecutable': 'PasjansFortel', 'CFBundleIdentifier': os.environ.get('FORTEL_BUNDLE_ID', 'local.pasjans.fortel.assembly'),
     'CFBundleName': 'Pasjans Fortel Assembly', 'CFBundleDisplayName': 'Pasjans Fortel Assembly', 'CFBundlePackageType': 'APPL',
-    'CFBundleShortVersionString': '1.6', 'CFBundleVersion': '9', 'CFBundleDevelopmentRegion': 'pl', 'CFBundleLocalizations': ['pl'], 'CFBundleIconFile': 'Pasjans',
+    'CFBundleShortVersionString': '1.6', 'CFBundleVersion': '10', 'CFBundleDevelopmentRegion': 'pl', 'CFBundleLocalizations': ['pl'], 'CFBundleIconFile': 'Pasjans',
     'LSMinimumSystemVersion': '10.10', 'LSMinimumSystemVersionByArchitecture': {'x86_64':'10.10'},
     'NSHighResolutionCapable': True, 'NSPrincipalClass': 'NSApplication',
     'NSHumanReadableCopyright': 'Spokojny pasjans bez internetu.'

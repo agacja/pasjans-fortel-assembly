@@ -1,4 +1,7 @@
 #include "Kernels.h"
+_Static_assert(sizeof(PFMask)==24, "Assembly expects three 64-bit mask words");
+_Static_assert(sizeof(PFCardMove)==8 && offsetof(PFCardMove,kind)==6 && offsetof(PFCardMove,freeCell)==7,
+               "Assembly expects the eight-byte card move layout");
 static int intersects(const PFMask *a,const PFMask *p) {
     return ((a->word[0]&p->word[0])|(a->word[1]&p->word[1])|(a->word[2]&p->word[2]))!=0;
 }

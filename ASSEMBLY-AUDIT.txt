@@ -1,0 +1,140 @@
+Audyt assemblera — Pasjans Fortel 1.6, build 10
+28 listopada 2026
+
+Zakres: Kernels_x86_64.S, Warp_x86_64.S, Parade_x86_64.S oraz kod,
+który przekazuje im bufory i zarządza oknami, timerami i historią.
+Testy wykonano na macOS 26.4 przez Rosettę. Nie na fizycznym Yosemite.
+
+Wynik
+
+Nie wykryto wycieku przypisanego do naszych funkcji assemblerowych ani
+naruszenia granic buforów w wykonanych testach. Nie jest to dowód, że
+w całej aplikacji i frameworkach nigdy nie wystąpi wyciek.
+
+Co poprawiono podczas audytu
+
+- Dodano informacje CFI o stosie i zachowanych rejestrach. Debugger,
+  profiler i mechanizm rozwijania stosu mogą odtworzyć ramki assemblera.
+- Ładowanie grafiki sprawdza brak ścieżki i nie przekazuje nil do metody
+  wymagającej nazwy pliku. Zwolnienia CFString są chronione przed NULL.
+- Start Ucieczki sprawdza utworzenie kontekstu, obrazu, ścieżek, widoku,
+  okna i timera. Nieudane przygotowanie wraca przez wspólne sprzątanie.
+  Nieudane odtworzenie obrazu mozaiki kończy pokaz.
+- Wyginanie pulpitu sprawdza pamięć bitmap przed wejściem do assemblera.
+  Brak grafiki lub bufora daje komunikat zamiast cichego powrotu.
+- Opisano kontrakty buforów i dodano kontrolę rozmiaru struktur używanych
+  przez assembler podczas kompilacji.
+
+ABI i instrukcje
+
+Automatyczne sprawdzenie złożonego kodu objęło 28 funkcji produkcyjnych:
+wszystkie osiągalne powroty mają zbilansowany stos, a 142 miejsca wywołań
+mają wyrównanie do 16 bajtów. Testy 7026 wywołań sprawdzają zachowanie
+RBX, RBP, R12–R15, wyzerowaną flagę kierunku i bity sterujące MXCSR.
+Osobny test sprawdza rejestry także przy rzeczywistym starcie i anulowaniu
+okna animacji. Dane unwind zostały odczytane przez llvm-dwarfdump.
+
+Kod używa bazowego x86-64 i SSE2. Nie wymaga AVX, AVX2 ani SSE4.
+MOVDQU obsługuje niewyrównane bufory; końcówki XOR i wypełniania pikseli
+są wykonywane osobno. Małe funkcje nie alokują pamięci.
+
+Przekazywanie CGRect na stosie, zwracanie CGRect przez objc_msgSend_stret
+i argumenty zmiennoprzecinkowe sprawdzono względem konwencji wywołań.
+Prywatny pomocnik ruchu zachowuje używane przez swojego wywołującego R10
+i XMM13; nie wywołuje po drodze kodu zewnętrznego. Publiczne funkcje
+nie wymagają takiego niestandardowego zachowania od bibliotek.
+
+Pamięć
+
+Ucieczka ma dwa statyczne bufory 256×256 RGBA: łącznie 512 KiB.
+Pozostają zarezerwowane przez cały czas działania aplikacji. To stały
+koszt, nie przyrost pamięci przy kolejnych pokazach.
+
+Obrazy, kontekst bitmapy, trzy ścieżki, timer, widok, okno i referencja
+do właściciela mają odpowiadające zwolnienia. Timer jest unieważniany
+przed zwolnieniem jego celu. Stan aktywności jest zerowany przed
+zamykaniem okna, żeby powtórne powiadomienie nie zwolniło zasobów drugi raz.
+Selektory i zarejestrowane klasy Objective-C są pamięcią środowiska
+uruchomieniowego, utrzymywaną przez czas życia procesu.
+
+Wyginanie pulpitu używa bufora szerokości 384 pikseli i wysokości do 512.
+Nie tworzy buforów w pętli przeliczania pikseli. Zrzut ekranu nie jest
+zapisywany na dysku. Historia ma maksymalnie 100 rekordów, jedną dodatkową
+gałąź i limit 64 KiB na rozpakowany rekord.
+
+Testy
+
+- Bufory przy niedostępnych stronach pamięci, osobno przy początku
+  i końcu: maski, ośmiobajtowa struktura karty, XOR, piksele, warp i mozaika.
+- Zerowe długości nie dotykają pamięci. XOR/wypełnianie: długości 0–1024.
+- Warp: wszystkie klatki 0–241 dla czterech rozmiarów, w tym 384×512,
+  porównane z implementacją C.
+- 720 obwiedni ruchu i 393216 pikseli sześciu etapów mozaiki.
+- 24 cykle start/anulowanie/Esc, odmowa ponownego startu, brak zdjęcia
+  i brak zasobu; wszystkie liczone zasoby modułu wyzerowane po zakończeniu.
+- Rzeczywisty timer zakończył pokaz po 10,011 s. Pod Guard Malloc po
+  10,067 s; bez zgłoszonego błędnego dostępu do pamięci.
+- Testy integracji obejmują zatrzymanie pokazów, podgląd historii bez
+  zmiany gry, cofanie i zamianę gałęzi oraz wybór trzech wyścigów CPU.
+
+Apple leaks, bez wykluczania stosów:
+
+  Test historii / XOR / warp:       0 wycieków,     0 bajtów.
+  Test granic i ABI assemblera:     0 wycieków,     0 bajtów.
+  Test cyklu życia okien animacji: 283 wycieki, 18384 bajty.
+  Program kontrolny AppKit:       287 wycieków, 18624 bajty.
+
+W obu testach okien raport wskazuje trzy cykle NSXPCConnection tworzone
+przez AppIntents/LinkServices. Program kontrolny nie zawiera assemblera
+ani animacji Fortela. To przemawia za źródłem w frameworkach systemowych;
+nie jest podstawą do deklarowania zerowego wycieku całego procesu.
+Guard Malloc może pominąć niewielkie przekroczenia z powodu wyrównania
+alokacji — dlatego dodatkowo użyto dokładnych granic stron i znaczników
+w istniejących testach.
+
+Wydajność i ograniczenia
+
+Pokazy mają limit 24 klatek/s i monotoniczny termin 10 sekund. Spóźnione
+klatki są pomijane. Ucieczka przelicza mozaikę tylko sześć razy i odświeża
+obszar poprzedniej oraz nowej pozycji. Po zakończeniu nie pracuje jej timer.
+Wyginanie pulpitu składa obraz na całym ekranie, więc koszt AppKit zależy
+również od rozdzielczości. Nie mierzono jego CPU na starym Intel Macu.
+
+Przegląd i testy nie dowodzą braku każdego możliwego błędu. Nie wymuszano
+awarii każdej alokacji ani wyjątku każdego wywołania AppKit. Publiczne
+funkcje wymagają poprawnych wskaźników i rozmiarów opisanych w nagłówkach.
+Moduł Ucieczki działa wyłącznie na głównym wątku. Wyścig CPU mierzy jedną
+funkcję na danym komputerze, nie wydajność całej gry ani innych procesorów.
+
+Powtórzenie testów
+
+  python3 build.py
+  python3 test.py --arch x86_64 --only assembly-audit
+  python3 test.py --arch x86_64 --only parade
+  python3 test.py --arch x86_64 --only parade-ui
+  python3 test.py --arch x86_64 --only time-machine
+  python3 test.py --arch x86_64 --only assembly-ui
+  MallocStackLogging=1 leaks --atExit -- .build/assembly-audit-tests-x86_64
+  MallocStackLogging=1 leaks --atExit -- .build/time-machine-tests-x86_64
+  MallocStackLogging=1 leaks --atExit -- .build/parade-tests.app/Contents/MacOS/parade-tests
+  DYLD_INSERT_LIBRARIES=/usr/lib/libgmalloc.dylib .build/parade-tests.app/Contents/MacOS/parade-tests
+
+Dokumentacja użyta do przeglądu
+
+Apple: ABI Intela, dostępność instrukcji i konwencje argumentów
+https://developer.apple.com/documentation/xcode/writing-64-bit-intel-code-for-apple-platforms
+System V AMD64 psABI, wskazane przez Apple
+https://gitlab.com/x86-psABIs/x86-64-ABI
+Intel: SSE2, MOVDQU i operacje na rejestrach
+https://cdrdv2-public.intel.com/671436/253665-sdm-vol-1.pdf
+Apple: reguły własności obiektów
+https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/MemoryMgmt/Articles/mmRules.html
+Apple: reguły Create/Get/Release
+https://developer.apple.com/library/archive/documentation/CoreFoundation/Conceptual/CFMemoryMgmt/Concepts/Ownership.html
+Apple: timer utrzymuje cel i wymaga invalidate
+https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/Timers/Articles/usingTimers.html
+Apple: leaks i Guard Malloc
+https://developer.apple.com/library/archive/documentation/Performance/Conceptual/ManagingMemory/Articles/FindingLeaks.html
+https://developer.apple.com/library/archive/documentation/Performance/Conceptual/ManagingMemory/Articles/MallocDebug.html
+LLVM: informacje o rozwijaniu stosu
+https://llvm.org/docs/ExceptionHandling.html

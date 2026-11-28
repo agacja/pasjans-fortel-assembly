@@ -3,17 +3,31 @@
 .p2align 4
 .globl _PFWarpFrameAsm
 _PFWarpFrameAsm:
+.cfi_startproc
     testl %edx,%edx
     jz Lwarp_return
     testl %ecx,%ecx
     jz Lwarp_return
     pushq %rbp
+    .cfi_def_cfa_offset 16
+    .cfi_offset %rbp,-16
     pushq %rbx
+    .cfi_def_cfa_offset 24
+    .cfi_offset %rbx,-24
     pushq %r12
+    .cfi_def_cfa_offset 32
+    .cfi_offset %r12,-32
     pushq %r13
+    .cfi_def_cfa_offset 40
+    .cfi_offset %r13,-40
     pushq %r14
+    .cfi_def_cfa_offset 48
+    .cfi_offset %r14,-48
     pushq %r15
+    .cfi_def_cfa_offset 56
+    .cfi_offset %r15,-56
     subq $24,%rsp
+    .cfi_def_cfa_offset 80
     movq %rdi,%r12
     movq %rsi,%r13
     movl %edx,%r14d
@@ -97,11 +111,25 @@ Lwarp_next:
     cmpl %r15d,%ebp
     jb Lwarp_row
     addq $24,%rsp
+    .cfi_def_cfa_offset 56
     popq %r15
+    .cfi_restore %r15
+    .cfi_def_cfa_offset 48
     popq %r14
+    .cfi_restore %r14
+    .cfi_def_cfa_offset 40
     popq %r13
+    .cfi_restore %r13
+    .cfi_def_cfa_offset 32
     popq %r12
+    .cfi_restore %r12
+    .cfi_def_cfa_offset 24
     popq %rbx
+    .cfi_restore %rbx
+    .cfi_def_cfa_offset 16
     popq %rbp
+    .cfi_restore %rbp
+    .cfi_def_cfa_offset 8
 Lwarp_return:
     ret
+.cfi_endproc
