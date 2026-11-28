@@ -1,0 +1,145 @@
+PASJANS FORTEL ASSEMBLY
+Natywna gra dla Maca. Dobra chwila. Dobre karty.
+
+INSTALACJA NA STARYM MACU
+
+1. Prześlij Pasjans-Fortel-Assembly-Yosemite.zip na starego Maca,
+   na przykład przez pendrive.
+2. Kliknij dwukrotnie ZIP, aby rozpakować paczkę.
+3. Przeciągnij Pasjans Fortel Assembly.app do folderu Aplikacje.
+4. Otwórz Pasjans Fortel z folderu Aplikacje.
+
+Jeśli przy pierwszym uruchomieniu Mac zgłosi niezidentyfikowanego autora,
+kliknij aplikację prawym przyciskiem (lub z przytrzymanym Control),
+wybierz Otwórz, a następnie ponownie Otwórz.
+Nie trzeba zmieniać ogólnych ustawień zabezpieczeń Maca.
+
+Możesz przeciągnąć ikonę aplikacji do Docka.
+Gra jest zwykłą aplikacją systemową: nie wymaga Safari, przeglądarki,
+internetu, konta, abonamentu ani instalowania dodatkowych bibliotek.
+
+JAK GRAĆ
+
+Otwórz Wybierz grę, kliknij kafelek pasjansa, FreeCell albo jednego z dwóch wariantów Mahjong,
+wybierz poziom trudności i kliknij Rozpocznij grę.
+Wróć do rozdania zamyka ekran wyboru bez zmiany trwającej partii.
+Nowe rozdanie zastępuje bieżącą partię. Aktualizacja aplikacji zachowuje
+zapis poprzedniej wersji — nie trzeba zaczynać gry od początku.
+
+KLASYCZNY PASJANS (KLONDIKE)
+
+Na czterech stosach u góry zbieraj kolory od asa do króla.
+W siedmiu kolumnach układaj karty malejąco, na przemian czerwone i czarne.
+Pustą kolumnę może rozpocząć tylko król. Możesz przenosić całe ciągi kart.
+
+Kliknij kartę, a potem miejsce docelowe, lub przeciągnij ją myszką.
+Dwukrotne kliknięcie przenosi kartę na stos końcowy, jeśli to możliwe.
+Klikaj talię, by dobierać karty. Gdy się skończy, kliknij Przełóż.
+Wybierz poziom trudności przy nowym rozdaniu:
+Łatwy — mniej zakrytych kart (9 zamiast 21), dobieranie po jednej.
+Standardowy — klasyczne rozdanie, dobieranie po jednej.
+Trudny — klasyczne rozdanie, dobieranie po trzy.
+Cofanie pamięta ostatnie 100 ruchów. Podpowiedzi nie mają limitu.
+Nie każde losowe rozdanie można wygrać — zawsze można zacząć nowe.
+Gdy wszystkie karty są odkryte i talia jest pusta, użyj Dokończ grę.
+
+FREECELL — WOLNE KOMÓRKI
+
+Wybierz grę → FreeCell → poziom trudności → Rozpocznij grę.
+Wszystkie 52 karty są odkryte w ośmiu kolumnach. Nie ma dobierania.
+Zbieraj kolory od asa do króla na czterech stosach po prawej.
+W kolumnach układaj malejąco, na przemian czerwone i czarne.
+Na pustą kolumnę możesz przenieść dowolną kartę lub poprawny ciąg.
+Każda wolna komórka po lewej mieści jedną kartę.
+Łatwy: 6 wolnych komórek — więcej miejsca na przekładanie kart.
+Standardowy: 4 wolne komórki — klasyczne zasady FreeCell.
+Trudny: 2 wolne komórki — mniej miejsca, więcej planowania.
+W każdym wariancie są 52 odkryte karty i osiem kolumn.
+Można przenosić karty ze stosów końcowych z powrotem do gry.
+
+Przeniesienie całego ciągu jest skrótem serii pojedynczych ruchów.
+Limit to (liczba wolnych komórek + 1) × 2 do potęgi liczby pustych
+kolumn pomocniczych. Nie liczy się pusta kolumna docelowa.
+Na przykład bez pustych kolumn cztery wolne komórki pozwalają
+przenieść ciąg pięciu kart. Zajęta komórka zmniejsza ten limit.
+Dokończ grę pojawia się, gdy pozostałe karty można już zebrać.
+
+Zasady odniesienia: https://pysolfc.sourceforge.io/doc/rules/freecell.html
+
+MAHJONG SOLO
+
+Dobieraj identyczne pary. Płytka musi mieć odsłoniętą górę i co najmniej
+jeden bok (lewy albo prawy). Łatwy: 48 płytek i jedna warstwa;
+standardowy: 96 płytek i dwie warstwy; trudny: 144 płytki i trzy warstwy.
+Każde nowe rozdanie ma rozwiązanie. Własny wybór par może zablokować
+układ. Wtedy użyj Cofnij, Podpowiedź lub Potasuj płytki.
+
+MAHJONG DLA 4 GRACZY — WARIANT DOMOWY
+
+Grasz przeciw trzem komputerowym rywalom. 136 płytek, 4 układy i para.
+Chow: trzy kolejne liczby jednego rodzaju; tylko od poprzedniego gracza.
+Pung: trzy identyczne płytki. Kong: cztery identyczne i dobranie zastępcze.
+Kliknij płytkę i Odrzuć lub kliknij dwukrotnie. Dostępne przejęcia odrzutu
+pokazują się jako przyciski. Pierwszeństwo: Mahjong > Pung/Kong > Chow;
+remis rozstrzyga kolejność tur. Cofnij wraca przed Twój ostatni ruch.
+Łatwy, standardowy i trudny zmieniają sposób gry rywali.
+Bez kwiatów, punktacji fan, specjalnych rąk i dokładania do odkrytego Punga.
+Kong dobiera z końca zwykłego muru. Pusty mur oznacza remis.
+
+WSPÓLNE STEROWANIE
+
+Oznaczenia kart: A = as, J = walet, Q = dama, K = król.
+Skróty: D = dobierz, H = podpowiedź, U lub Command-Z = cofnij,
+Escape = anuluj wybór, Command-N = wybierz grę, Command-Q = zakończ.
+
+Gra zapisuje postęp automatycznie. Zegar zatrzymuje się, gdy aplikacja
+jest nieaktywna, zminimalizowana lub pokazuje okno zasad/nowego rozdania.
+Zielony przycisk okna pozwala włączyć pełny ekran. Cała plansza mieści się
+w oknie bez przewijania, także na małym ekranie MacBooka 11 cali.
+Wielkość kart i odstępy dopasowują się do szerokości i wysokości okna
+oraz długości kolumn.
+
+ZGODNOŚĆ I WYDAJNOŚĆ
+
+Minimum: Mac Intel z OS X Yosemite 10.10.
+Na Macu Apple Silicon ta wersja Intel korzysta z Rosetty.
+Interfejs: Objective-C i AppKit/Cocoa. Wybrane funkcje: C i ręczny assembler x86-64/SSE2.
+Nie zawiera WebKit, silnika przeglądarki, JavaScript ani zewnętrznych
+bibliotek. Awersy kart są rysowane natywnie jako grafika wektorowa.
+Rewers łączy ozdobną ramkę z dołączonym zdjęciem psa na trawie.
+Oba obrazy są wczytywane raz i współdzielone przez całą talię.
+
+Nie ma ciągłej pętli animacji. Zegar aktualizuje tylko swój fragment okna
+raz na sekundę i wyłącza się w tle. Historia cofania jest ograniczona
+do 100 ruchów, aby pamięć nie rosła bez końca.
+
+Sprawdzono kompilację dla macOS 10.10, dostępność API i podpis zgodny
+ze starszym systemem. Gra była uruchamiana na nowszym Macu.
+Nie było możliwości sprawdzenia jej na rzeczywistym systemie Yosemite.
+
+Wersja 1.4.1 Assembly — Pasjans, FreeCell, Mahjong solo i Mahjong dla 4 graczy
+
+DODATKI ASSEMBLY
+
+Nos Fortela: kliknij przycisk lub portret psa w Mahjong solo. Złota ramka
+pokazuje proponowaną parę. Komunikat odróżnia sprawdzoną drogę do wygranej
+od ograniczonego wyszukiwania. Inne gry zachowują zwykłe podpowiedzi.
+
+Wyścig CPU: Gra → Wyścig CPU… lub Command-Option-R.
+Porównuje te same sprawdzenia blokad w C i assemblerze. Najpierw sprawdza
+zgodność wyników, potem mierzy medianę siedmiu prób. Assembler nie musi
+wygrać. Na Apple Silicon wynik dotyczy Rosetty, a nie starego Maca.
+
+Wnętrze CPU Fortela: Gra → Wnętrze CPU Fortela… lub Command-I.
+Krok po kroku zobaczysz maski bitowe i wartości rejestrów funkcji testowej.
+Złote bity oznaczają istniejące blokady, zielone — pozostałe obecne płytki.
+
+Sekret Fortela: pokaz po wygranej lub Gra → Sekret Fortela — podgląd.
+Trwa 10 sekund, do 24 klatek na sekundę. Esc lub przycisk kończy pokaz.
+
+Ucieczka Fortela: Gra → Ucieczka Fortela — ustawienia…
+Podgląd na pulpicie uruchamia tylko jednorazowy pokaz. Aby włączyć go
+po każdej wygranej, zaznacz pole Włącz i kliknij Zapisz. Portret i karty
+przechodzą poza zwykłe okno gry i wracają. Wyłącz pełny ekran, żeby było
+widać pulpit wokół okna. Pokaz zatrzymuje się także po przełączeniu do
+innej aplikacji. Nie wymaga uprawnień administratora i nie zmienia tapety.
