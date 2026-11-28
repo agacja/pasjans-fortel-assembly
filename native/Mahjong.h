@@ -1,6 +1,5 @@
 #import <Foundation/Foundation.h>
 
-// Bounded, event-driven engines. No renderer, timers, threads or dependencies.
 NSMutableDictionary *PFMJNewSolo(NSInteger difficulty);
 NSArray *PFMJLayout(NSInteger difficulty);
 NSIndexSet *PFMJFreeTiles(NSDictionary *state);

@@ -1,5 +1,4 @@
 // Mach-O / System V x86-64 ABI. SSE2 only (baseline on x86-64).
-// No CPUID-dependent extensions, privileged instructions or heap allocation.
 .text
 .p2align 4
 .globl _PFCanRemoveAsm

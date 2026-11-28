@@ -2,6 +2,7 @@
 #import "MahjongDraw.h"
 #import "Nose.h"
 #import "Kernels.h"
+#import "Parade.h"
 #include <math.h>
 #include <string.h>
 
@@ -10,12 +11,6 @@ static void AText(NSString *text,NSRect box,CGFloat size,BOOL mono) {
     NSFont *font=[NSFont fontWithName:mono?@"Menlo":@"Georgia" size:size]?:[NSFont systemFontOfSize:size];
     [text drawInRect:box withAttributes:@{NSFontAttributeName:font,NSForegroundColorAttributeName:[NSColor colorWithCalibratedWhite:.93 alpha:1]}];
 }
-@interface PFSecretWindow : NSWindow
-@end
-@implementation PFSecretWindow
-- (BOOL)canBecomeKeyWindow { return YES; }
-@end
-
 @interface PFSecretView : NSView
 @property(assign) PFTableView *owner;
 @property(retain) NSTimer *timer;
@@ -25,8 +20,6 @@ static void AText(NSString *text,NSRect box,CGFloat size,BOOL mono) {
 @property NSUInteger cachedBlock;
 @property NSTimeInterval startedAt;
 @property BOOL preview;
-@property BOOL desktop;
-@property NSPoint home;
 - (void)stop;
 - (void)start;
 @end
@@ -56,17 +49,8 @@ static void AText(NSString *text,NSRect box,CGFloat size,BOOL mono) {
         for(NSUInteger row=0;row<block;row++) PFFillPixels(dst+(y+row)*256+x,color,block);
     }
 }
-- (NSPoint)positionAt:(CGFloat)t {
-    CGFloat w=self.bounds.size.width,h=self.bounds.size.height;t=MAX(0,MIN(1,t));
-    if(!self.desktop) return NSMakePoint(w/2,h/2+24);
-    // Touch both desktop margins, well beyond a normally sized game window.
-    NSPoint points[5]={self.home,NSMakePoint(165,h*.26),NSMakePoint(w-165,h*.43),NSMakePoint(w*.66,h-155),self.home};
-    CGFloat stops[5]={0,.22,.56,.80,1};NSUInteger segment=0;while(segment<3 && t>stops[segment+1]) segment++;
-    CGFloat u=(t-stops[segment])/(stops[segment+1]-stops[segment]);u=u*u*(3-2*u);
-    return NSMakePoint(points[segment].x+(points[segment+1].x-points[segment].x)*u,points[segment].y+(points[segment+1].y-points[segment].y)*u);
-}
+- (NSPoint)positionAt:(CGFloat)t { return NSMakePoint(self.bounds.size.width/2,self.bounds.size.height/2+24); }
 - (NSPoint)tilePosition:(NSInteger)i time:(CGFloat)t {
-    if(self.desktop) { NSPoint p=[self positionAt:MAX(0,t-(i+1)*.018)];CGFloat spread=sin(MIN(1,t/.12)*M_PI/2);p.x+=sin(i*2.1+t*8)*20*spread;p.y+=((i%2)?-1:1)*(42+i*5)*spread;return p; }
     NSPoint p=[self positionAt:t];CGFloat angle=i*M_PI/4+t*M_PI*2,radius=MIN(185,self.bounds.size.height*.34);return NSMakePoint(p.x+cos(angle)*radius,p.y+sin(angle)*radius);
 }
 - (NSRect)sceneBounds {
@@ -88,12 +72,10 @@ static void AText(NSString *text,NSRect box,CGFloat size,BOOL mono) {
 - (void)keyDown:(NSEvent *)event { if(event.keyCode==53) [self finish:nil]; }
 - (void)drawRect:(NSRect)rect {
     CGFloat t=self.frameIndex/239.0,w=self.bounds.size.width,h=self.bounds.size.height;
-    if(!self.desktop) { [[NSColor colorWithCalibratedRed:.06 green:.20 blue:.17 alpha:1] setFill];NSRectFill(self.bounds); }
-    else { [[NSColor clearColor] setFill];NSRectFillUsingOperation(rect,NSCompositeCopy); }
-    NSPoint center=[self positionAt:t];CGFloat width=self.desktop?172:MIN(210,h*.38),height=width*1.15;
+    [[NSColor colorWithCalibratedRed:.06 green:.20 blue:.17 alpha:1] setFill];NSRectFill(self.bounds);
+    NSPoint center=[self positionAt:t];CGFloat width=MIN(210,h*.38),height=width*1.15;
     [NSGraphicsContext saveGraphicsState];
     CGFloat alpha=MIN(1,MIN(t/.035,(1-t)/.045));CGContextSetAlpha((CGContextRef)[NSGraphicsContext currentContext].graphicsPort,MAX(0,alpha));
-    // A procession follows the portrait around the desktop; inside the game it orbits.
     for(NSInteger i=7;i>=0;i--) {
         NSPoint p=[self tilePosition:i time:t];[NSGraphicsContext saveGraphicsState];NSAffineTransform *tr=[NSAffineTransform transform];[tr translateXBy:p.x yBy:p.y];[tr rotateByDegrees:sin(i+t*7)*12];[tr concat];
         if([self.owner.game gameKind]<2) PFDrawCelebrationCard(i%3==0?0:(i*2)%13+1,i%4,NSMakeRect(-19,-27,38,53),self.owner.cardBack,self.owner.cardPhoto);
@@ -109,7 +91,7 @@ static void AText(NSString *text,NSRect box,CGFloat size,BOOL mono) {
     NSRect plaque=NSMakeRect(center.x-55,NSMaxY(photo)-8,110,28);NSBezierPath *badge=[NSBezierPath bezierPathWithRoundedRect:plaque xRadius:14 yRadius:14];[[NSColor colorWithCalibratedRed:.07 green:.24 blue:.19 alpha:1] setFill];[badge fill];[AGold() setStroke];[badge stroke];
     NSDictionary *type=@{NSFontAttributeName:[NSFont fontWithName:@"Georgia-Bold" size:13]?:[NSFont boldSystemFontOfSize:13],NSForegroundColorAttributeName:AGold()};NSSize text=[@"F O R T E L" sizeWithAttributes:type];[@"F O R T E L" drawAtPoint:NSMakePoint(NSMidX(plaque)-text.width/2,NSMidY(plaque)-text.height/2) withAttributes:type];
     [NSGraphicsContext restoreGraphicsState];
-    if(!self.desktop) { AText(@"Sekret Fortela",NSMakeRect(28,52,w-56,34),26,NO);AText(@"Mała mozaika. Wielka wygrana.",NSMakeRect(28,89,w-56,27),15,NO); }
+    AText(@"Sekret Fortela",NSMakeRect(28,52,w-56,34),26,NO);
 }
 - (void)dealloc { [self stop];[_source release];[_pixels release];[super dealloc]; }
 @end
@@ -164,6 +146,12 @@ static void AText(NSString *text,NSRect box,CGFloat size,BOOL mono) {
 @end
 
 @implementation PFTableView (AssemblyView)
+- (void)showExtras:(id)sender {
+    if((self.dialogOpen && !self.choosingGame) || self.assemblyBusy) return;
+    NSAlert *a=[[[NSAlert alloc] init] autorelease];a.messageText=@"Dodatki Fortela";a.informativeText=@"Wybierz pokaz na pulpicie albo zajrzyj do środka procesora.";
+    [a addButtonWithTitle:@"Ucieczka Fortela"];[a addButtonWithTitle:@"Wyścig CPU"];[a addButtonWithTitle:@"Wnętrze CPU"];[a addButtonWithTitle:@"Zamknij"];
+    NSInteger result=[self runAlert:a];if(result==NSAlertFirstButtonReturn) [self escapeSettings:nil];else if(result==NSAlertSecondButtonReturn) [self cpuRace:nil];else if(result==NSAlertThirdButtonReturn) [self cpuMicroscope:nil];
+}
 - (void)nose:(id)sender {
     if(self.dialogOpen || self.assemblyBusy || [self.game finished]) return;
     if(![self.game isMahjongSolo]) { [self hint:sender];return; }
@@ -183,7 +171,7 @@ static void AText(NSString *text,NSRect box,CGFloat size,BOOL mono) {
     if((self.dialogOpen && !self.choosingGame) || self.assemblyBusy) return;self.assemblyBusy=YES;self.dialogOpen=YES;[self syncTimer];self.status=@"Wyścig CPU: te same dane, dwa wykonania…";[self setNeedsDisplay:YES];
     dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_LOW,0),^{ @autoreleasepool {
         NSString *result=PFCPURace();dispatch_async(dispatch_get_main_queue(),^{
-            self.assemblyBusy=NO;self.dialogOpen=self.choosingGame;if(self.assemblyClosed) return;
+            self.assemblyBusy=NO;self.dialogOpen=self.choosingGame;if(self.assemblyClosed) return;self.status=@"Wyścig CPU zakończony.";[self setNeedsDisplay:YES];
             NSAlert *alert=[[[NSAlert alloc] init] autorelease];alert.messageText=@"Wyścig CPU Fortela";alert.informativeText=result;[alert addButtonWithTitle:@"Gotowe"];[self runAlert:alert];[self syncTimer];
         });
     }});
@@ -205,19 +193,32 @@ static void AText(NSString *text,NSRect box,CGFloat size,BOOL mono) {
     if(result==NSAlertSecondButtonReturn) [self playSecret:YES desktop:YES];
 }
 - (void)playSecret:(BOOL)preview desktop:(BOOL)desktop {
-    if(self.secretView || self.assemblyClosed) return;self.dialogOpen=YES;[self syncTimer];
-    NSRect frame=self.bounds;NSScreen *screen=self.window.screen?:[NSScreen mainScreen];if(desktop) frame=NSMakeRect(0,0,screen.visibleFrame.size.width,screen.visibleFrame.size.height);
-    PFSecretView *view=[[[PFSecretView alloc] initWithFrame:frame] autorelease];view.owner=self;view.preview=preview;view.desktop=desktop;self.secretView=view;
+    if(self.secretView || self.asmParadeActive || self.assemblyClosed) return;
+    self.dialogOpen=YES;[self syncTimer];self.paradePreview=preview;
     if(desktop) {
-        PFSecretWindow *window=[[[PFSecretWindow alloc] initWithContentRect:screen.visibleFrame styleMask:NSBorderlessWindowMask backing:NSBackingStoreBuffered defer:NO] autorelease];window.releasedWhenClosed=NO;window.opaque=NO;window.backgroundColor=[NSColor clearColor];window.hasShadow=NO;window.level=NSFloatingWindowLevel;
-        NSRect home=self.window.frame,screenFrame=screen.visibleFrame;view.home=NSMakePoint(NSMidX(home)-screenFrame.origin.x,screenFrame.size.height-(NSMidY(home)-screenFrame.origin.y));
-        self.secretWindow=window;window.contentView=view;[window makeKeyAndOrderFront:nil];[window makeFirstResponder:view];
-    } else { view.autoresizingMask=NSViewWidthSizable|NSViewHeightSizable;[self addSubview:view];[self.window makeFirstResponder:view]; }
-    [view start];
+#if defined(__x86_64__)
+        self.asmParadeActive=YES;
+        if(!PFParadeStart(self.window,self.cardPhoto,[self.game gameKind]>=2,self)) {
+            self.asmParadeActive=NO;self.dialogOpen=self.choosingGame;self.status=@"Nie udało się uruchomić pokazu. Sprawdź kompletność aplikacji.";[self syncTimer];[self setNeedsDisplay:YES];
+        }
+#else
+        self.dialogOpen=self.choosingGame;self.status=@"Parada wymaga wersji Intel x86-64.";[self syncTimer];[self setNeedsDisplay:YES];
+#endif
+        return;
+    }
+    PFSecretView *view=[[[PFSecretView alloc] initWithFrame:self.bounds] autorelease];view.owner=self;view.preview=preview;self.secretView=view;
+    view.autoresizingMask=NSViewWidthSizable|NSViewHeightSizable;[self addSubview:view];[self.window makeFirstResponder:view];[view start];
+}
+- (void)assemblyParadeFinished {
+    self.asmParadeActive=NO;self.dialogOpen=self.choosingGame;[self.window makeKeyAndOrderFront:nil];[self.window makeFirstResponder:self];[self syncTimer];[self setNeedsDisplay:YES];
+    if(!self.paradePreview && self.active && !self.assemblyClosed) [self showWinResult];
 }
 - (void)cancelSecret {
+#if defined(__x86_64__)
+    if(self.asmParadeActive) { self.asmParadeActive=NO;PFParadeCancel();self.dialogOpen=self.choosingGame; }
+#endif
     PFSecretView *view=(PFSecretView *)self.secretView;if(!view) return;[view stop];view.owner=nil;[view removeFromSuperview];self.secretView=nil;
-    [self.secretWindow orderOut:nil];[self.secretWindow close];self.secretWindow=nil;self.dialogOpen=self.choosingGame;
+    self.dialogOpen=self.choosingGame;
 }
 - (void)secretEnded:(NSView *)view {
     BOOL preview=[(PFSecretView *)view preview];[self cancelSecret];[self.window makeKeyAndOrderFront:nil];[self.window makeFirstResponder:self];[self syncTimer];[self setNeedsDisplay:YES];

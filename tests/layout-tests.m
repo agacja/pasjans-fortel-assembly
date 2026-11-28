@@ -29,9 +29,11 @@ static void CheckView(PFTableView *view, NSSize size) {
         CHECK(NSMinX(frame)>=0 && NSMaxX(frame)<=size.width);
         CHECK(NSMinY(frame)>=0 && NSMaxY(frame)<=layout.statusY-7);
     }
-    for(NSView *button in @[view.dealButton,view.undoButton,view.hintButton,view.helpButton,view.finishButton]) {
+    for(NSView *button in @[view.dealButton,view.undoButton,view.hintButton,view.helpButton,view.extrasButton,view.finishButton]) {
         CHECK(NSContainsRect(view.bounds,button.frame));
     }
+    for(NSButton *button in @[view.dealButton,view.undoButton,view.hintButton,view.helpButton])
+        CHECK(!NSIntersectsRect(button.frame,view.extrasButton.frame));
     CHECK(layout.footerY+24<=size.height);
     CHECK(layout.faceUpStep>=layout.cardWidth*PFCardIndexHeight/112);
     CHECK(layout.clockY+39<layout.stockY-22);
@@ -113,7 +115,7 @@ int main(void) {
             [view setFrameSize:sizes[i]];
             NSImage *surface=[[NSImage alloc] initWithSize:sizes[i]];
             [surface lockFocus]; [view drawRect:view.bounds]; [surface unlockFocus]; [surface release];
-            NSMutableArray *controls=[NSMutableArray arrayWithArray:view.gameChoices]; [controls addObjectsFromArray:view.difficultyChoices]; [controls addObjectsFromArray:@[view.startButton,view.resumeButton]];
+            NSMutableArray *controls=[NSMutableArray arrayWithArray:view.gameChoices]; [controls addObjectsFromArray:view.difficultyChoices]; [controls addObjectsFromArray:@[view.startButton,view.resumeButton,view.extrasButton]];
             for(NSButton *control in controls) {
                 CHECK(!control.hidden); CHECK(NSContainsRect(view.bounds,control.frame));
                 for(NSButton *other in controls) if(control!=other) CHECK(!NSIntersectsRect(control.frame,other.frame));

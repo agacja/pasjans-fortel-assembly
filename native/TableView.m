@@ -8,7 +8,7 @@ static void Text(NSString *text, NSRect rect, CGFloat size, NSColor *color, BOOL
     NSDictionary *attributes=@{NSFontAttributeName:font ?: [NSFont systemFontOfSize:size], NSForegroundColorAttributeName:color};
     NSString *visible=text;
     NSSize measured=[visible sizeWithAttributes:attributes];
-    // Draw using the font's actual metrics, without clipping glyphs to a guessed line height.
+    // Use font metrics to keep ascenders and descenders visible.
     if(measured.width>rect.size.width) {
         NSUInteger length=[text length];
         do { length--; visible=[[text substringToIndex:length] stringByAppendingString:@"…"]; measured=[visible sizeWithAttributes:attributes]; } while(length>0 && measured.width>rect.size.width);
@@ -81,7 +81,7 @@ static void DrawCard(NSDictionary *card, NSRect rect, BOOL selected, CGFloat alp
             [cardBack drawInRect:NSMakeRect(0,0,112,156) fromRect:NSZeroRect operation:NSCompositeSourceOver fraction:1 respectFlipped:YES hints:@{NSImageHintInterpolation:@(NSImageInterpolationHigh)}];
         }
         if(cardPhoto) {
-            // The supplied photograph is shared by every card; crop only at draw time.
+            // Crop the shared photograph at draw time.
             NSRect oval=NSMakeRect(20.16,28.97,71.68,98.06);
             [NSGraphicsContext saveGraphicsState];
             [[NSBezierPath bezierPathWithOvalInRect:oval] addClip];
@@ -115,7 +115,7 @@ static void DrawCard(NSDictionary *card, NSRect rect, BOOL selected, CGFloat alp
             if(rank==10) [points addObject:P(56,96)];
             for(NSValue *point in points) { NSPoint p=[point pointValue]; [NSGraphicsContext saveGraphicsState]; if(p.y>78) { NSAffineTransform *t=[NSAffineTransform transform]; [t translateXBy:p.x yBy:p.y]; [t rotateByDegrees:180]; [t concat]; Suit(suit,NSZeroPoint,rank>=8?18:20,ink); } else Suit(suit,p,rank>=8?18:20,ink); [NSGraphicsContext restoreGraphicsState]; }
         }
-        // Large, bold indices are drawn last and fit inside the exposed strip.
+        // Draw indices over the artwork.
         NSFont *rankFont=[NSFont fontWithName:@"Georgia-Bold" size:PFCardRankSize]?:[NSFont boldSystemFontOfSize:PFCardRankSize];
         NSDictionary *rankAttributes=@{NSFontAttributeName:rankFont,NSForegroundColorAttributeName:ink};
         NSSize rankSize=[r sizeWithAttributes:rankAttributes];
@@ -219,6 +219,7 @@ void PFDrawCelebrationCard(NSInteger rank,NSInteger suit,NSRect rect,NSImage *ba
         NSMutableArray *actions=[NSMutableArray array];for(NSInteger i=0;i<8;i++) { NSButton *button=[self button:@"" action:@selector(mahjongAction:) primary:NO];button.tag=i;button.hidden=YES;[actions addObject:button]; } self.mahjongButtons=actions;self.mahjongOptions=@[];
         self.chosenMode=[self.game gameKind]; self.chosenDifficulty=[self.game.state[@"difficulty"] integerValue];
         self.choosingGame=!restored; self.dialogOpen=self.choosingGame; [self updateChoices];
+        self.extrasButton=[self button:@"Dodatki" action:@selector(showExtras:) primary:NO];self.extrasButton.toolTip=@"Ucieczka Fortela, wyścig CPU i mikroskop";
         self.active=YES; self.hintButton.title=@"Nos Fortela";self.hintButton.action=@selector(nose:);self.hintButton.toolTip=@"Nos Fortela — szuka obiecującego ruchu";
     }
     return self;
@@ -261,6 +262,7 @@ void PFDrawCelebrationCard(NSInteger rank,NSInteger suit,NSRect rect,NSImage *ba
     [self.helpButton setFrame:NSMakeRect(newX-43,controlY,30,controlHeight)];
     [self.hintButton setFrame:NSMakeRect(newX-43-controlWidth,controlY,controlWidth,controlHeight)];
     [self.undoButton setFrame:NSMakeRect(newX-43-controlWidth-90,controlY,85,controlHeight)];
+    [self.extrasButton setFrame:NSMakeRect(self.undoButton.frame.origin.x-88,controlY,82,controlHeight)];
     [self.undoButton setEnabled:[self.game.history count]>0 && !self.finishTimer]; [self.hintButton setEnabled:!self.finishTimer]; [self.dealButton setEnabled:!self.finishTimer];
     [self.finishButton setTitle:@"Dokończ grę"];[self.finishButton setFrame:NSMakeRect(width/2-65,layout.statusY-1,130,28)]; [self.finishButton setHidden:![self.game canFinish] || self.finishTimer!=nil];
 }
@@ -300,6 +302,7 @@ void PFDrawCelebrationCard(NSInteger rank,NSInteger suit,NSRect rect,NSImage *ba
     Line(NSMakePoint(left,height-82),NSMakePoint(width-left,height-82),C(.8,.88,.76,.16),1);
     [self.resumeButton setFrame:NSMakeRect(left,height-68,155,40)];
     [self.startButton setFrame:NSMakeRect(width-left-174,height-68,174,40)];
+    self.extrasButton.frame=NSMakeRect(width/2-58,height-68,116,40);
 }
 - (void)drawRect:(NSRect)dirtyRect {
     if(self.choosingGame) { [self drawChooser]; return; }
@@ -491,13 +494,13 @@ void PFDrawCelebrationCard(NSInteger rank,NSInteger suit,NSRect rect,NSImage *ba
 }
 - (void)tick:(NSTimer *)timer {
     self.game.state[@"elapsed"]=@([self.game.state[@"elapsed"] integerValue]+1);
-    // Only the clock rectangle is invalidated: the cards are not redrawn each second.
+    // Invalidate only the clock.
     PFBoardLayout layout=self.boardLayout;
     [self setNeedsDisplayInRect:NSMakeRect(self.bounds.size.width-layout.padding-292,layout.clockY-2,96,43)];
     if([self.game.state[@"elapsed"] integerValue]%10==0) [self.game save];
 }
 - (void)syncTimer {
-    if(self.secretView && (!self.active || self.window.miniaturized)) [self cancelSecret];
+    if((self.secretView || self.asmParadeActive) && (!self.active || self.window.miniaturized)) [self cancelSecret];
     BOOL foreground=self.active && !self.dialogOpen && !self.window.miniaturized;
     BOOL run=foreground && [self.game.state[@"started"] boolValue] && ![self.game finished];
     if(run && !self.clockTimer) { self.clockTimer=[NSTimer scheduledTimerWithTimeInterval:1 target:self selector:@selector(tick:) userInfo:nil repeats:YES]; [self.clockTimer setTolerance:.2]; }
@@ -507,5 +510,5 @@ void PFDrawCelebrationCard(NSInteger rank,NSInteger suit,NSRect rect,NSImage *ba
     else if(!computer && self.computerTimer) { [self.computerTimer invalidate];self.computerTimer=nil; }
 }
 - (void)shutdown { self.assemblyClosed=YES;[self cancelSecret]; [self.clockTimer invalidate]; self.clockTimer=nil; [self.finishTimer invalidate]; self.finishTimer=nil; [self.computerTimer invalidate];self.computerTimer=nil;[NSObject cancelPreviousPerformRequestsWithTarget:self]; [self.game save]; }
-- (void)dealloc { [self shutdown]; [_game release]; [_cardBack release]; [_cardPhoto release]; [_hits release]; [_selection release]; [_hintMove release]; [_pressed release]; [_status release]; [_undoButton release]; [_hintButton release]; [_dealButton release]; [_helpButton release]; [_finishButton release]; [_gameChoices release]; [_difficultyChoices release]; [_startButton release]; [_resumeButton release];[_mahjongButtons release];[_mahjongOptions release]; [super dealloc]; }
+- (void)dealloc { [self shutdown]; [_game release]; [_cardBack release]; [_cardPhoto release]; [_hits release]; [_selection release]; [_hintMove release]; [_pressed release]; [_status release]; [_undoButton release]; [_hintButton release]; [_dealButton release]; [_helpButton release];[_extrasButton release]; [_finishButton release]; [_gameChoices release]; [_difficultyChoices release]; [_startButton release]; [_resumeButton release];[_mahjongButtons release];[_mahjongOptions release]; [super dealloc]; }
 @end

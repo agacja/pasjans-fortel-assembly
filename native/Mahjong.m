@@ -72,8 +72,7 @@ NSMutableDictionary *PFMJNewSolo(NSInteger level) {
     NSArray *types=level==0?@[@0,@1,@2,@9,@10,@11,@18,@19,@20,@27,@34,@35]:level==1?@[@0,@1,@2,@3,@4,@5,@6,@7,@8,@9,@10,@11,@12,@13,@14,@15,@16,@17,@18,@19,@20,@27,@34,@35]:nil;
     NSMutableArray *faces=[NSMutableArray array];
     for(NSInteger i=0;i<(level==0?12:level==1?24:36);i++) { NSNumber *n=types?types[i]:@(i); [faces addObject:n]; [faces addObject:n]; } Shuffle(faces);
-    // Pair symmetric, simultaneously free positions. This constructs a full
-    // solution directly, without a solver or potentially unbounded retries.
+    // Pair symmetric free positions to construct a solution.
     SoloBoard b=Board(tiles); Mask remaining=b.present; NSMutableArray *solution=[NSMutableArray array];
     NSInteger mirror=level==2?30:22;
     while(solution.count<faces.count) {
@@ -109,8 +108,7 @@ BOOL PFMJShuffle(NSMutableDictionary *s) {
     if(!total) return NO;
     NSMutableArray *faces=[NSMutableArray array];
     for(NSUInteger t=0;t<36;t++) for(NSUInteger n=0;n<counts[t]/2;n++) [faces addObject:@(t)];
-    // Strictly bounded attempts, all work on temporary state. Failure leaves the
-    // board untouched and the player can undo instead.
+    // Shuffle temporary state; keep the board unchanged if no solution is found.
     for(NSUInteger attempt=0;attempt<48;attempt++) {
         @autoreleasepool {
             Mask remaining=b.present; NSMutableArray *plan=[NSMutableArray array];
@@ -364,7 +362,7 @@ BOOL PFMJValidTable(id s) {
     return YES;
 }
 
-// On-demand assistant: bounded search over compact masks, without mutating a deal.
+// Hint search on a copy of the board.
 typedef struct { const SoloBoard *board; unsigned char types[144]; NSUInteger nodes; uint64_t deadline; } NoseSearch;
 static NSInteger NoseScore(NoseSearch *s,Mask present,NSUInteger depth) {
     s->nodes++;NSUInteger free[144],n=0,remaining=0,pairs=0;

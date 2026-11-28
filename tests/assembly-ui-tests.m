@@ -7,8 +7,6 @@
 @property(retain) NSTimer *timer;
 @property NSUInteger frameIndex;
 @property BOOL preview;
-@property BOOL desktop;
-@property NSPoint home;
 - (void)start;
 - (void)advanceToFrame:(NSUInteger)frame;
 - (void)stop;
@@ -22,6 +20,16 @@
 @end
 @implementation TestGame
 - (void)save {}
+@end
+@interface PFTableView (WinTesting)
+- (void)showWin;
+@end
+@interface WinOwner : PFTableView
+@property NSUInteger starts;
+@property BOOL usedDesktop;
+@end
+@implementation WinOwner
+- (void)playSecret:(BOOL)preview desktop:(BOOL)desktop { assert(!preview);self.starts++;self.usedDesktop=desktop; }
 @end
 @interface TestOwner : PFTableView
 @property BOOL ended;
@@ -44,8 +52,8 @@ int main(void) {
         [view advanceToFrame:75];
         Render(view,[root stringByAppendingPathComponent:@".build/secret-preview.png"]);
         [view advanceToFrame:240];assert(owner.ended);assert(!owner.secretView);assert(!view.timer);[view release];
-        owner.ended=NO;view=[[PFSecretView alloc] initWithFrame:NSMakeRect(0,0,1366,768)];view.owner=owner;view.preview=YES;view.desktop=YES;view.home=NSMakePoint(600,400);owner.secretView=view;[view start];
-        [view advanceToFrame:80];Render(view,[root stringByAppendingPathComponent:@".build/parade-preview.png"]);
+        owner.ended=NO;view=[[PFSecretView alloc] initWithFrame:NSMakeRect(0,0,1366,768)];view.owner=owner;view.preview=YES;owner.secretView=view;[view start];
+        [view advanceToFrame:80];Render(view,[root stringByAppendingPathComponent:@".build/secret-escape-preview.png"]);
         [view keyDown:[NSEvent keyEventWithType:NSKeyDown location:NSZeroPoint modifierFlags:0 timestamp:0 windowNumber:0 context:nil characters:@"\033" charactersIgnoringModifiers:@"\033" isARepeat:NO keyCode:53]];
         assert(owner.ended && !owner.secretView && !view.timer);[view release];
         view=[[PFSecretView alloc] initWithFrame:owner.bounds];view.owner=owner;owner.secretView=view;[view start];owner.active=NO;[owner syncTimer];assert(!view.timer && !owner.secretView);[view release];
@@ -53,6 +61,25 @@ int main(void) {
         Render(cpu,[root stringByAppendingPathComponent:@".build/cpu-preview.png"]);
         for(NSUInteger i=0;i<4;i++) [cpu next:nil];assert(cpu.step==0);[cpu release];
         [owner shutdown];[owner release];
-        puts("PASS: animation completes at 240 frames / 10 seconds, Escape and background cancellation stop timers, CPU microscope steps wrap; offscreen visual previews rendered.");
+        NSUserDefaults *defaults=[NSUserDefaults standardUserDefaults];
+        NSDictionary *oldArgs=[[defaults volatileDomainForName:NSArgumentDomain] copy];
+        NSMutableDictionary *args=[NSMutableDictionary dictionaryWithDictionary:oldArgs];args[@"FortelDesktopParade"]=@YES;
+        [defaults setVolatileDomain:args forName:NSArgumentDomain];
+        WinOwner *win=[[WinOwner alloc] initWithFrame:NSMakeRect(0,0,760,540)];
+        win.game=[[[TestGame alloc] init] autorelease];win.choosingGame=NO;win.dialogOpen=NO;
+        for(NSInteger mode=0;mode<2;mode++) for(NSInteger level=0;level<3;level++) {
+            if(mode) [win.game newFreeCellDifficulty:level];else [win.game newGameDifficulty:level];
+            NSUInteger before=win.starts;[win showWin];assert(win.starts==before);
+            NSMutableArray *cards=[NSMutableArray arrayWithArray:win.game.state[@"stock"]];
+            [win.game.state[@"stock"] removeAllObjects];
+            for(NSMutableArray *pile in win.game.state[@"tableau"]) { [cards addObjectsFromArray:pile];[pile removeAllObjects]; }
+            for(NSMutableDictionary *card in cards) { card[@"up"]=@YES;[win.game.state[@"foundations"][[card[@"suit"] integerValue]] addObject:card]; }
+            for(NSMutableArray *pile in win.game.state[@"foundations"]) [pile sortUsingComparator:^NSComparisonResult(id a,id b) { return [a[@"rank"] compare:b[@"rank"]]; }];
+            assert([PFGame validState:win.game.state]);assert([win.game won]);[win showWin];
+            assert(win.starts==before+1 && win.usedDesktop);
+            win.dialogOpen=YES;[win showWin];assert(win.starts==before+1);win.dialogOpen=NO;
+        }
+        [win shutdown];[win release];[defaults setVolatileDomain:oldArgs forName:NSArgumentDomain];[oldArgs release];
+        puts("PASS: in-window animation completion/cancellation, CPU steps, desktop win trigger for Klondike and FreeCell on all three levels.");
     }return 0;
 }

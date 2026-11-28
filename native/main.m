@@ -32,7 +32,7 @@
     [self.window makeKeyAndOrderFront:nil]; [self.window makeFirstResponder:self.table]; [NSApp activateIgnoringOtherApps:YES]; [self.table syncTimer];
 }
 - (void)about:(id)sender {
-    [NSApp orderFrontStandardAboutPanelWithOptions:@{@"ApplicationName":@"Pasjans Fortel",@"ApplicationVersion":@"1.4.1 Assembly",@"Copyright":@"Pasjans, FreeCell i dwa warianty Mahjong dla OS X Yosemite 10.10 i nowszych.\nDziała bez internetu. Objective-C + AppKit."}];
+    [NSApp orderFrontStandardAboutPanelWithOptions:@{@"ApplicationName":@"Pasjans Fortel",@"ApplicationVersion":@"1.5 Assembly",@"Copyright":@"Pasjans, FreeCell i dwa warianty Mahjong dla OS X Yosemite 10.10 i nowszych.\nDziała bez internetu. Objective-C + AppKit."}];
 }
 - (void)applicationDidBecomeActive:(NSNotification *)notification { self.table.active=YES; [self.table syncTimer]; }
 - (void)applicationDidResignActive:(NSNotification *)notification { self.table.active=NO; [self.table syncTimer]; [self.table.game save]; }

@@ -119,8 +119,7 @@ static NSMutableArray *PFShuffledDeck(BOOL faceUp) {
         NSInteger previous=14;
         for(NSDictionary *c in p) {
             if(![c[@"up"] boolValue]) return NO;
-            // All FreeCell cards start face up. Finish only when lower cards
-            // cannot be trapped above higher ones; no background solver needed.
+            // Face-up FreeCell cards can still trap lower ranks.
             if([self isFreeCell] && [c[@"rank"] integerValue]>=previous) return NO;
             previous=[c[@"rank"] integerValue];
         }

@@ -1,5 +1,5 @@
 PASJANS FORTEL ASSEMBLY
-Natywna gra dla Maca. Dobra chwila. Dobre karty.
+Natywne gry karciane i Mahjong dla Maca.
 
 INSTALACJA NA STARYM MACU
 
@@ -117,7 +117,7 @@ Sprawdzono kompilację dla macOS 10.10, dostępność API i podpis zgodny
 ze starszym systemem. Gra była uruchamiana na nowszym Macu.
 Nie było możliwości sprawdzenia jej na rzeczywistym systemie Yosemite.
 
-Wersja 1.4.1 Assembly — Pasjans, FreeCell, Mahjong solo i Mahjong dla 4 graczy
+Wersja 1.5 Assembly — Pasjans, FreeCell, Mahjong solo i Mahjong dla 4 graczy
 
 DODATKI ASSEMBLY
 
@@ -125,21 +125,27 @@ Nos Fortela: kliknij przycisk lub portret psa w Mahjong solo. Złota ramka
 pokazuje proponowaną parę. Komunikat odróżnia sprawdzoną drogę do wygranej
 od ograniczonego wyszukiwania. Inne gry zachowują zwykłe podpowiedzi.
 
-Wyścig CPU: Gra → Wyścig CPU… lub Command-Option-R.
+Wyścig CPU: Dodatki → Wyścig CPU lub Command-Option-R.
 Porównuje te same sprawdzenia blokad w C i assemblerze. Najpierw sprawdza
 zgodność wyników, potem mierzy medianę siedmiu prób. Assembler nie musi
 wygrać. Na Apple Silicon wynik dotyczy Rosetty, a nie starego Maca.
 
-Wnętrze CPU Fortela: Gra → Wnętrze CPU Fortela… lub Command-I.
+Wnętrze CPU Fortela: Dodatki → Wnętrze CPU lub Command-I.
 Krok po kroku zobaczysz maski bitowe i wartości rejestrów funkcji testowej.
 Złote bity oznaczają istniejące blokady, zielone — pozostałe obecne płytki.
 
 Sekret Fortela: pokaz po wygranej lub Gra → Sekret Fortela — podgląd.
 Trwa 10 sekund, do 24 klatek na sekundę. Esc lub przycisk kończy pokaz.
 
-Ucieczka Fortela: Gra → Ucieczka Fortela — ustawienia…
+Ucieczka Fortela: Dodatki → Ucieczka Fortela.
+Przycisk Dodatki jest w oknie gry i na ekranie Wybierz grę.
 Podgląd na pulpicie uruchamia tylko jednorazowy pokaz. Aby włączyć go
 po każdej wygranej, zaznacz pole Włącz i kliknij Zapisz. Portret i karty
 przechodzą poza zwykłe okno gry i wracają. Wyłącz pełny ekran, żeby było
 widać pulpit wokół okna. Pokaz zatrzymuje się także po przełączeniu do
 innej aplikacji. Nie wymaga uprawnień administratora i nie zmienia tapety.
+
+Ucieczka Fortela trwa 10 sekund, do 24 klatek na sekundę. Jej ruch,
+mozaika, wywołania rysowania, timer i obsługa Esc są w assemblerze
+x86-64/SSE2. Okna i grafikę udostępnia system macOS. Po zakończeniu
+zasoby pokazu są zwalniane. Sekret Fortela w oknie pozostaje osobną animacją.

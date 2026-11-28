@@ -14,6 +14,9 @@
 @property(retain) NSButton *hintButton;
 @property(retain) NSButton *dealButton;
 @property(retain) NSButton *helpButton;
+@property(retain) NSButton *extrasButton;
+@property BOOL asmParadeActive;
+@property BOOL paradePreview;
 @property(retain) NSButton *finishButton;
 @property(retain) NSArray *gameChoices;
 @property(retain) NSArray *difficultyChoices;
@@ -31,7 +34,6 @@
 @property BOOL assemblyBusy;
 @property BOOL assemblyClosed;
 @property(retain) NSView *secretView;
-@property(retain) NSWindow *secretWindow;
 @property BOOL dialogOpen;
 @property BOOL dragging;
 @property NSPoint dragStart;
@@ -64,6 +66,8 @@
 @end
 
 @interface PFTableView (AssemblyView)
+- (void)showExtras:(id)sender;
+- (void)assemblyParadeFinished;
 - (void)nose:(id)sender;
 - (void)cpuRace:(id)sender;
 - (void)cpuMicroscope:(id)sender;
