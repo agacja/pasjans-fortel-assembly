@@ -1,4 +1,6 @@
 #import "Game.h"
+#import "Kernels.h"
+#import "History.h"
 #include <math.h>
 NSDictionary *PFRef(NSString *kind, NSInteger pile, NSInteger index) { return @{ @"kind":kind, @"pile":@(pile), @"index":@(index) }; }
 BOOL PFRed(NSDictionary *card) { NSInteger s=[card[@"suit"] integerValue]; return s==1 || s==2; }
@@ -10,7 +12,7 @@ static NSMutableArray *PFShuffledDeck(BOOL faceUp) {
     return deck;
 }
 @implementation PFGame
-- (id)init { if ((self=[super init])) { self.history=[NSMutableArray array]; [self newGame:1]; } return self; }
+- (id)init { if ((self=[super init])) { self.history=[[[PFHistory alloc] init] autorelease]; [self newGame:1]; } return self; }
 + (NSMutableDictionary *)snapshotOfState:(NSDictionary *)state {
     NSData *data=[NSJSONSerialization dataWithJSONObject:state options:0 error:NULL];
     return data ? [NSJSONSerialization JSONObjectWithData:data options:NSJSONReadingMutableContainers error:NULL] : nil;
@@ -29,14 +31,14 @@ static NSMutableArray *PFShuffledDeck(BOOL faceUp) {
     }
     for(NSInteger i=0;i<4;i++) [foundations addObject:[NSMutableArray array]];
     self.state=[[@{@"version":@1,@"mode":@"klondike",@"difficulty":@(difficulty),@"draw":@(draw),@"stock":deck,@"waste":[NSMutableArray array],@"tableau":columns,@"foundations":foundations,@"moves":@0,@"elapsed":@0,@"started":@NO} mutableCopy] autorelease];
-    [self.history removeAllObjects];
+    [self.history removeAllObjects];self.alternateTimeline=nil;
 }
 - (BOOL)isFreeCell { return [self.state[@"mode"] isEqual:@"freecell"]; }
 - (BOOL)isMahjongSolo { return [self.state[@"mode"] isEqual:@"mahjong-solo"]; }
 - (BOOL)isMahjongTable { return [self.state[@"mode"] isEqual:@"mahjong-table"]; }
 - (NSInteger)gameKind { return [self isMahjongTable]?3:[self isMahjongSolo]?2:[self isFreeCell]?1:0; }
-- (void)newMahjongSoloDifficulty:(NSInteger)difficulty { self.state=PFMJNewSolo(difficulty); [self.history removeAllObjects]; }
-- (void)newMahjongTableDifficulty:(NSInteger)difficulty { self.state=PFMJNewTable(difficulty); [self.history removeAllObjects]; }
+- (void)newMahjongSoloDifficulty:(NSInteger)difficulty { self.state=PFMJNewSolo(difficulty); [self.history removeAllObjects];self.alternateTimeline=nil; }
+- (void)newMahjongTableDifficulty:(NSInteger)difficulty { self.state=PFMJNewTable(difficulty); [self.history removeAllObjects];self.alternateTimeline=nil; }
 - (void)newFreeCell { [self newFreeCellDifficulty:1]; }
 - (void)newFreeCellDifficulty:(NSInteger)difficulty {
     if(difficulty<0 || difficulty>2) difficulty=1;
@@ -47,7 +49,7 @@ static NSMutableArray *PFShuffledDeck(BOOL faceUp) {
     NSInteger index=0;
     for(NSDictionary *card in PFShuffledDeck(YES)) [columns[index++%8] addObject:card];
     self.state=[NSMutableDictionary dictionaryWithDictionary:@{@"version":@1,@"mode":@"freecell",@"difficulty":@(difficulty),@"draw":@1,@"stock":[NSMutableArray array],@"waste":[NSMutableArray array],@"cells":cells,@"tableau":columns,@"foundations":foundations,@"moves":@0,@"elapsed":@0,@"started":@NO}];
-    [self.history removeAllObjects];
+    [self.history removeAllObjects];self.alternateTimeline=nil;
 }
 - (NSMutableArray *)pile:(NSDictionary *)ref {
     if (!ref) return nil;
@@ -78,14 +80,20 @@ static NSMutableArray *PFShuffledDeck(BOOL faceUp) {
     NSMutableArray *from=[self pile:source], *to=[self pile:dest]; NSInteger index=[source[@"index"] integerValue];
     if (!from || !to || from==to || [dest[@"kind"] isEqualToString:@"waste"] || ![self canSelect:source]) return NO;
     NSDictionary *card=from[index];
-    if([dest[@"kind"] isEqual:@"cell"]) return ![to count] && index==(NSInteger)[from count]-1;
-    if ([dest[@"kind"] isEqualToString:@"foundation"]) return index==(NSInteger)[from count]-1 && [card[@"suit"] integerValue]==[dest[@"pile"] integerValue] && [card[@"rank"] integerValue]==(NSInteger)[to count]+1;
-    if([self isFreeCell] && [from count]-index>[self sequenceCapacityTo:dest]) return NO;
     NSDictionary *top=[to lastObject];
-    return top ? [top[@"up"] boolValue] && [top[@"rank"] integerValue]==[card[@"rank"] integerValue]+1 && PFRed(top)!=PFRed(card) : [self isFreeCell] || [card[@"rank"] integerValue]==13;
+    uint8_t kind=[dest[@"kind"] isEqual:@"cell"]?PFCardCell:[dest[@"kind"] isEqual:@"foundation"]?PFCardFoundation:PFCardTableau;
+    if(kind==PFCardTableau && top && ![top[@"up"] boolValue]) return NO;
+    BOOL freeCell=[self isFreeCell];
+    PFCardMove move={
+        [card[@"rank"] unsignedCharValue], [card[@"suit"] unsignedCharValue],
+        kind==PFCardFoundation?(uint8_t)[to count]:[top[@"rank"] unsignedCharValue],
+        kind==PFCardFoundation?(uint8_t)[dest[@"pile"] integerValue]:[top[@"suit"] unsignedCharValue],
+        (uint8_t)([from count]-index), (uint8_t)(freeCell && kind==PFCardTableau?[self sequenceCapacityTo:dest]:52), kind, freeCell
+    };
+    return PFCardAccept(&move);
 }
 - (void)remember { [self rememberState:self.state]; }
-- (void)rememberState:(NSDictionary *)state { [self.history addObject:[PFGame snapshotOfState:state]]; if ([self.history count]>100) [self.history removeObjectAtIndex:0]; }
+- (void)rememberState:(NSDictionary *)state { [self.history addObject:state]; if ([self.history count]>100) [self.history removeObjectAtIndex:0]; }
 - (BOOL)move:(NSDictionary *)fromRef to:(NSDictionary *)toRef {
     if (![self canMove:fromRef to:toRef]) return NO;
     NSMutableArray *from=[self pile:fromRef], *to=[self pile:toRef]; NSInteger index=[fromRef[@"index"] integerValue];
@@ -197,8 +205,9 @@ static NSMutableArray *PFShuffledDeck(BOOL faceUp) {
     return [seen count]==52;
 }
 - (NSData *)savedData {
-    NSDictionary *payload=@{@"state":self.state,@"history":self.history};
-    return [NSJSONSerialization dataWithJSONObject:payload options:0 error:NULL];
+    NSMutableDictionary *payload=[NSMutableDictionary dictionaryWithDictionary:@{@"state":self.state,@"records":[(PFHistory *)self.history encodedRecords]}];
+    if(self.alternateTimeline) payload[@"alternate"]=self.alternateTimeline;
+    return [NSPropertyListSerialization dataWithPropertyList:payload format:NSPropertyListBinaryFormat_v1_0 options:0 error:NULL];
 }
 - (void)save {
     NSData *data=[self savedData];
@@ -208,13 +217,38 @@ static NSMutableArray *PFShuffledDeck(BOOL faceUp) {
     return [self restoreSavedData:[[NSUserDefaults standardUserDefaults] objectForKey:@"FortelNativeSaveV1"]];
 }
 - (BOOL)restoreSavedData:(NSData *)data {
-    if (![data isKindOfClass:[NSData class]]) return NO;
-    id payload=[NSJSONSerialization JSONObjectWithData:data options:NSJSONReadingMutableContainers error:NULL];
+    if (![data isKindOfClass:[NSData class]] || data.length>8*1024*1024) return NO;
+    id payload=[NSPropertyListSerialization propertyListWithData:data options:NSPropertyListMutableContainersAndLeaves format:NULL error:NULL];
+    if(!payload) payload=[NSJSONSerialization JSONObjectWithData:data options:NSJSONReadingMutableContainers error:NULL];
     if (![payload isKindOfClass:[NSDictionary class]] || ![PFGame validState:payload[@"state"]]) return NO;
-    self.state=payload[@"state"]; if(!self.state[@"difficulty"]) self.state[@"difficulty"]=@([self.state[@"draw"] integerValue]==3?2:1); [self.history removeAllObjects];
-    if ([payload[@"history"] isKindOfClass:[NSArray class]]) for(id snapshot in payload[@"history"])
+    self.state=payload[@"state"]; if(!self.state[@"difficulty"]) self.state[@"difficulty"]=@([self.state[@"draw"] integerValue]==3?2:1); [self.history removeAllObjects];self.alternateTimeline=nil;
+    if ([payload[@"history"] isKindOfClass:[NSArray class]]) for(id snapshot in [payload[@"history"] subarrayWithRange:NSMakeRange(MAX((NSInteger)[payload[@"history"] count]-100,0),MIN(100,[payload[@"history"] count]))])
         if([PFGame validState:snapshot] && [(snapshot[@"mode"]?:@"klondike") isEqual:(self.state[@"mode"]?:@"klondike")]) [self.history addObject:snapshot];
+    if([payload[@"records"] isKindOfClass:[NSArray class]] && [payload[@"records"] count]<=100) {
+        PFHistory *decoded=[[[PFHistory alloc] init] autorelease];BOOL valid=YES;
+        for(id record in payload[@"records"]) if(![decoded appendEncodedRecord:record]) { valid=NO;break; }
+        if(valid) for(NSDictionary *snapshot in decoded)
+            if([PFGame validState:snapshot] && [(snapshot[@"mode"]?:@"klondike") isEqual:(self.state[@"mode"]?:@"klondike")]) [self.history addObject:snapshot];
+    }
+    if([payload[@"alternate"] isKindOfClass:[NSData class]] && [payload[@"alternate"] length]<=4*1024*1024)
+        self.alternateTimeline=payload[@"alternate"];
     while([self.history count]>100) [self.history removeObjectAtIndex:0]; return YES;
 }
-- (void)dealloc { [_state release]; [_history release]; [super dealloc]; }
+- (NSData *)timelineData {
+    return [NSPropertyListSerialization dataWithPropertyList:@{@"state":self.state,@"records":[(PFHistory *)self.history encodedRecords]} format:NSPropertyListBinaryFormat_v1_0 options:0 error:NULL];
+}
+- (BOOL)rewindToHistoryIndex:(NSUInteger)index {
+    if(index>=self.history.count) return NO;
+    NSMutableDictionary *position=[self.history objectAtIndex:index];if(![PFGame validState:position]) return NO;
+    self.alternateTimeline=[self timelineData];position[@"elapsed"]=self.state[@"elapsed"];self.state=position;
+    while(self.history.count>index) [self.history removeLastObject];return YES;
+}
+- (BOOL)switchTimeline {
+    if(!self.alternateTimeline) return NO;
+    NSData *current=[[self timelineData] retain],*alternate=[self.alternateTimeline retain];
+    PFGame *check=[[[PFGame alloc] init] autorelease];BOOL valid=[check restoreSavedData:alternate];
+    if(valid) { self.state=check.state;self.history=check.history;self.alternateTimeline=current; }
+    [current release];[alternate release];return valid;
+}
+- (void)dealloc { [_state release]; [_history release];[_alternateTimeline release]; [super dealloc]; }
 @end

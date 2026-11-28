@@ -1,6 +1,8 @@
 #import <Cocoa/Cocoa.h>
 #import "Game.h"
 #import "Layout.h"
+@interface PFExtraButton : NSButton
+@end
 @interface PFTableView : NSView
 @property(retain) PFGame *game;
 @property(retain) NSImage *cardBack;
@@ -34,6 +36,9 @@
 @property BOOL assemblyBusy;
 @property BOOL assemblyClosed;
 @property(retain) NSView *secretView;
+@property(retain) NSView *timeMachineView;
+@property(retain) NSView *bendView;
+@property(retain) NSWindow *bendWindow;
 @property BOOL dialogOpen;
 @property BOOL dragging;
 @property NSPoint dragStart;
@@ -43,6 +48,7 @@
 @property CGFloat tableBottom;
 @property PFBoardLayout boardLayout;
 @property NSInteger hintIndex;
+- (BOOL)extraIsOpen;
 - (void)newGame:(id)sender;
 - (void)undo:(id)sender;
 - (void)hint:(id)sender;
@@ -79,3 +85,12 @@
 @end
 
 void PFDrawCelebrationCard(NSInteger rank,NSInteger suit,NSRect rect,NSImage *back,NSImage *photo);
+
+@interface PFTableView (TimeMachine)
+- (void)timeMachine:(id)sender;
+- (void)closeTimeMachine;
+@end
+@interface PFTableView (DesktopBend)
+- (void)bendDesktop:(id)sender;
+- (void)cancelBend;
+@end

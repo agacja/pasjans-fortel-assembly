@@ -3,6 +3,9 @@
 @interface PFGame : NSObject
 @property(retain) NSMutableDictionary *state;
 @property(retain) NSMutableArray *history;
+@property(retain) NSData *alternateTimeline;
+- (BOOL)rewindToHistoryIndex:(NSUInteger)index;
+- (BOOL)switchTimeline;
 - (void)newGame:(NSInteger)draw;
 - (void)newGameDifficulty:(NSInteger)difficulty;
 - (void)newFreeCell;

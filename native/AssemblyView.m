@@ -147,10 +147,19 @@ static void AText(NSString *text,NSRect box,CGFloat size,BOOL mono) {
 
 @implementation PFTableView (AssemblyView)
 - (void)showExtras:(id)sender {
+    if([self extraIsOpen]) return;
     if((self.dialogOpen && !self.choosingGame) || self.assemblyBusy) return;
     NSAlert *a=[[[NSAlert alloc] init] autorelease];a.messageText=@"Dodatki Fortela";a.informativeText=@"Wybierz pokaz na pulpicie albo zajrzyj do środka procesora.";
-    [a addButtonWithTitle:@"Ucieczka Fortela"];[a addButtonWithTitle:@"Wyścig CPU"];[a addButtonWithTitle:@"Wnętrze CPU"];[a addButtonWithTitle:@"Zamknij"];
-    NSInteger result=[self runAlert:a];if(result==NSAlertFirstButtonReturn) [self escapeSettings:nil];else if(result==NSAlertSecondButtonReturn) [self cpuRace:nil];else if(result==NSAlertThirdButtonReturn) [self cpuMicroscope:nil];
+    [a addButtonWithTitle:@"Ucieczka Fortela"];[a addButtonWithTitle:@"Fortel wygina pulpit"];[a addButtonWithTitle:@"Wehikuł czasu"];
+    [a addButtonWithTitle:@"Wyścig CPU"];[a addButtonWithTitle:@"Wnętrze CPU"];[a addButtonWithTitle:@"Zamknij"];
+    NSInteger result=[self runAlert:a]-NSAlertFirstButtonReturn;
+    switch(result) {
+        case 0:[self escapeSettings:nil];break;
+        case 1:[self bendDesktop:nil];break;
+        case 2:[self timeMachine:nil];break;
+        case 3:[self cpuRace:nil];break;
+        case 4:[self cpuMicroscope:nil];break;
+    }
 }
 - (void)nose:(id)sender {
     if(self.dialogOpen || self.assemblyBusy || [self.game finished]) return;
@@ -168,23 +177,32 @@ static void AText(NSString *text,NSRect box,CGFloat size,BOOL mono) {
     }});
 }
 - (void)cpuRace:(id)sender {
-    if((self.dialogOpen && !self.choosingGame) || self.assemblyBusy) return;self.assemblyBusy=YES;self.dialogOpen=YES;[self syncTimer];self.status=@"Wyścig CPU: te same dane, dwa wykonania…";[self setNeedsDisplay:YES];
+    if([self extraIsOpen]) return;
+    if((self.dialogOpen && !self.choosingGame) || self.assemblyBusy) return;
+    NSAlert *choose=[[[NSAlert alloc] init] autorelease];choose.messageText=@"Wyścig CPU · wybierz zadanie";
+    choose.informativeText=@"C i assembler sprawdzą te same zasady. Mniejszy czas wygrywa. To krótki test procesora — nie rozgrywka. Twoje rozdanie pozostanie bez zmian.";
+    [choose addButtonWithTitle:@"Klasyczny pasjans"];[choose addButtonWithTitle:@"FreeCell"];[choose addButtonWithTitle:@"Mahjong solo"];[choose addButtonWithTitle:@"Anuluj"];
+    NSInteger choice=[self runAlert:choose]-NSAlertFirstButtonReturn;if(choice<0 || choice>2) return;
+    NSInteger difficulty=self.choosingGame?self.chosenDifficulty:[self.game.state[@"difficulty"] integerValue];
+    self.assemblyBusy=YES;self.dialogOpen=YES;[self syncTimer];self.status=@"Wyścig CPU: te same dane, dwa wykonania…";[self setNeedsDisplay:YES];
     dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_LOW,0),^{ @autoreleasepool {
-        NSString *result=PFCPURace();dispatch_async(dispatch_get_main_queue(),^{
+        NSString *result=choice==2?PFCPURace():PFCardCPURace(choice==1,difficulty);dispatch_async(dispatch_get_main_queue(),^{
             self.assemblyBusy=NO;self.dialogOpen=self.choosingGame;if(self.assemblyClosed) return;self.status=@"Wyścig CPU zakończony.";[self setNeedsDisplay:YES];
             NSAlert *alert=[[[NSAlert alloc] init] autorelease];alert.messageText=@"Wyścig CPU Fortela";alert.informativeText=result;[alert addButtonWithTitle:@"Gotowe"];[self runAlert:alert];[self syncTimer];
         });
     }});
 }
 - (void)cpuMicroscope:(id)sender {
+    if([self extraIsOpen]) return;
     if((self.dialogOpen && !self.choosingGame) || self.assemblyBusy) return;
     PFCPUView *view=[[[PFCPUView alloc] initWithFrame:NSMakeRect(0,0,600,400)] autorelease];
     view.state=[self.game isMahjongSolo]?[PFGame snapshotOfState:self.game.state]:PFMJNewSolo(1);view.tile=[self.game isMahjongSolo] && self.selection?[self.selection[@"index"] unsignedIntegerValue]:0;
     NSAlert *alert=[[[NSAlert alloc] init] autorelease];alert.messageText=@"Wnętrze CPU Fortela";alert.informativeText=[self.game isMahjongSolo]?@"Migawka bieżącego układu. Przejdź przez cztery kroki.":@"Przykładowy układ Mahjong solo. Przejdź przez cztery kroki.";alert.accessoryView=view;
     [alert addButtonWithTitle:@"Zamknij"];[alert addButtonWithTitle:@"Wyścig CPU"];if([self runAlert:alert]==NSAlertSecondButtonReturn) [self cpuRace:nil];
 }
-- (void)secretPreview:(id)sender { if((!self.dialogOpen || self.choosingGame) && !self.assemblyBusy) [self playSecret:YES desktop:NO]; }
+- (void)secretPreview:(id)sender { if(![self extraIsOpen] && (!self.dialogOpen || self.choosingGame) && !self.assemblyBusy) [self playSecret:YES desktop:NO]; }
 - (void)escapeSettings:(id)sender {
+    if([self extraIsOpen]) return;
     if((self.dialogOpen && !self.choosingGame) || self.assemblyBusy) return;
     NSAlert *alert=[[[NSAlert alloc] init] autorelease];alert.messageText=@"Ucieczka Fortela";alert.informativeText=@"Po wygranej mozaika psa i płytki przejdą przez pulpit przez około 10 sekund, potem wrócą do gry. Esc kończy pokaz. Nie zmienia plików, tapety ani ustawień innych aplikacji. Nie wymaga uprawnień administratora.";
     NSButton *check=[[[NSButton alloc] initWithFrame:NSMakeRect(0,0,440,28)] autorelease];[check setButtonType:NSSwitchButton];check.title=@"Włącz paradę na pulpicie po wygranej";check.state=[[NSUserDefaults standardUserDefaults] boolForKey:@"FortelDesktopParade"]?NSOnState:NSOffState;alert.accessoryView=check;

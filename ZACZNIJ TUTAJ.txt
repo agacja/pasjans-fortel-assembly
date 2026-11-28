@@ -117,7 +117,7 @@ Sprawdzono kompilację dla macOS 10.10, dostępność API i podpis zgodny
 ze starszym systemem. Gra była uruchamiana na nowszym Macu.
 Nie było możliwości sprawdzenia jej na rzeczywistym systemie Yosemite.
 
-Wersja 1.5 Assembly — Pasjans, FreeCell, Mahjong solo i Mahjong dla 4 graczy
+Wersja 1.6 Assembly — Pasjans, FreeCell, Mahjong solo i Mahjong dla 4 graczy
 
 DODATKI ASSEMBLY
 
@@ -126,9 +126,14 @@ pokazuje proponowaną parę. Komunikat odróżnia sprawdzoną drogę do wygranej
 od ograniczonego wyszukiwania. Inne gry zachowują zwykłe podpowiedzi.
 
 Wyścig CPU: Dodatki → Wyścig CPU lub Command-Option-R.
-Porównuje te same sprawdzenia blokad w C i assemblerze. Najpierw sprawdza
-zgodność wyników, potem mierzy medianę siedmiu prób. Assembler nie musi
-wygrać. Na Apple Silicon wynik dotyczy Rosetty, a nie starego Maca.
+Wybierz Klasyczny pasjans, FreeCell lub Mahjong solo. To krótki test,
+a nie rozgrywka. C i assembler sprawdzają te same przypadki zasad.
+Pasjans sprawdza kolory, kolejność i stosy końcowe; FreeCell także limit
+przenoszenia ciągu. Mahjong sprawdza blokady płytek. Mniej milisekund
+oznacza krótszy czas. Test porównuje wyniki, rozgrzewa obie funkcje
+i mierzy medianę siedmiu prób. Nie zmienia rozdania.
+Wynik dotyczy jednej funkcji, a nie szybkości całej gry. Assembler może
+przegrać. Na Apple Silicon wynik dotyczy Rosetty, a nie starego Maca.
 
 Wnętrze CPU Fortela: Dodatki → Wnętrze CPU lub Command-I.
 Krok po kroku zobaczysz maski bitowe i wartości rejestrów funkcji testowej.
@@ -149,3 +154,28 @@ Ucieczka Fortela trwa 10 sekund, do 24 klatek na sekundę. Jej ruch,
 mozaika, wywołania rysowania, timer i obsługa Esc są w assemblerze
 x86-64/SSE2. Okna i grafikę udostępnia system macOS. Po zakończeniu
 zasoby pokazu są zwalniane. Sekret Fortela w oknie pozostaje osobną animacją.
+
+FORTEL WYGINA PULPIT
+
+Dodatki → Fortel wygina pulpit. Wybierz zrzut pulpitu albo stół gry.
+Pokaz trwa 10 sekund: obraz faluje, pojawia się tunel kart i duży Fortel.
+Esc lub przycisk Przywróć pulpit kończy pokaz natychmiast.
+Na nowszym macOS zrzut całego pulpitu wymaga zgody na nagrywanie ekranu.
+Jeśli gra jej nie ma, wybierz Otwórz ustawienia i włącz zgodę dla aplikacji.
+System może wymagać ponownego uruchomienia gry. Opcja Uruchom ze stołem gry
+pozwala zobaczyć efekt bez tej zgody. Na Yosemite nie ma tego ekranu zgód.
+Zrzut nie jest zapisywany do pliku ani wysyłany; jest usuwany z pamięci
+po pokazie. Rzeczywiste okna i pliki pozostają na swoich miejscach.
+
+WEHIKUŁ CZASU FORTELA
+
+Dodatki → Wehikuł czasu lub Command-T. Przesuwaj suwak po zapisanych
+pozycjach. Sam podgląd nie zmienia rozdania. Kontynuuj stąd zaczyna grę
+od wybranego miejsca i zachowuje poprzednią gałąź. Zamień gałęzie pozwala
+wrócić do niej, a potem ponownie przełączyć się na nową próbę.
+Przechowywane są dwie gałęzie, po maksymalnie 100 pozycji. Nowe rozdanie
+usuwa historię i zapasową gałąź. W Mahjong dla 4 graczy zapisane pozycje
+odpowiadają punktom cofania ruchów gracza, wraz z turami rywali.
+Historia używa skompresowanych różnic; nie modyfikuje pamięci innych aplikacji
+ani systemowego pliku wymiany. Starsze zapisy są wczytywane, ale wersje gry
+sprzed 1.6 nie odczytają nowych zapisów binarnych.

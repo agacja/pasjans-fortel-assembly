@@ -426,7 +426,7 @@ NSString *PFCPURace(void) {
     NSMutableArray *c=[NSMutableArray array],*a=[NSMutableArray array];
     for(NSUInteger round=0;round<7;round++) { if(round%2) { [a addObject:@(RaceTime(PFCanRemoveAsm,cases,count))];[c addObject:@(RaceTime(PFCanRemoveC,cases,count))]; } else { [c addObject:@(RaceTime(PFCanRemoveC,cases,count))];[a addObject:@(RaceTime(PFCanRemoveAsm,cases,count))]; } }
     [a sortUsingSelector:@selector(compare:)];[c sortUsingSelector:@selector(compare:)];double cm=[c[3] doubleValue],am=[a[3] doubleValue];
-    return [NSString stringWithFormat:@"Wyniki zgodne: %lu układów blokad.\n\nKod C → kompilator: %.3f ms\nRęczny assembler SSE2: %.3f ms\nStosunek C / ASM: %.2f×\n\nMediana 7 prób po %lu sprawdzeń; rozgrzewka, naprzemienna kolejność. Więcej niż 1× oznacza przewagę ASM. Mniej niż 1× — kompilatora.\n\nTo czas całego małego zadania, nie liczba cykli zegara. Wynik zależy od procesora i obciążenia. Pod Rosettą mierzymy tłumaczony kod; miarodajny wynik dla starego Maca uzyskasz na nim.",(unsigned long)count,cm,am,cm/MAX(am,.000001),(unsigned long)count*1024];
+    return PFRaceReport(@"Mahjong solo\nCzy płytka ma wolną górę i co najmniej jeden bok?",count,1024,cm,am);
 #endif
 }
 NSDictionary *PFCPUSnapshot(NSDictionary *state,NSUInteger index) {

@@ -22,7 +22,7 @@ for folder in (OUT, PACKAGE, CONTENTS / 'MacOS', RESOURCES, WORK):
 plist = {
     'CFBundleExecutable': 'PasjansFortel', 'CFBundleIdentifier': os.environ.get('FORTEL_BUNDLE_ID', 'local.pasjans.fortel.assembly'),
     'CFBundleName': 'Pasjans Fortel Assembly', 'CFBundleDisplayName': 'Pasjans Fortel Assembly', 'CFBundlePackageType': 'APPL',
-    'CFBundleShortVersionString': '1.5', 'CFBundleVersion': '8', 'CFBundleDevelopmentRegion': 'pl', 'CFBundleLocalizations': ['pl'], 'CFBundleIconFile': 'Pasjans',
+    'CFBundleShortVersionString': '1.6', 'CFBundleVersion': '9', 'CFBundleDevelopmentRegion': 'pl', 'CFBundleLocalizations': ['pl'], 'CFBundleIconFile': 'Pasjans',
     'LSMinimumSystemVersion': '10.10', 'LSMinimumSystemVersionByArchitecture': {'x86_64':'10.10'},
     'NSHighResolutionCapable': True, 'NSPrincipalClass': 'NSApplication',
     'NSHumanReadableCopyright': 'Spokojny pasjans bez internetu.'
@@ -35,9 +35,9 @@ shutil.copyfile(ROOT / 'assets/card-photo.png', RESOURCES / 'card-photo.png')
 def run(*args):
     subprocess.run([str(a) for a in args], check=True)
 
-sources = [ROOT / 'native' / name for name in ['Game.m', 'TableView.m', 'Mahjong.m', 'MahjongDraw.m', 'MahjongView.m', 'Kernels.c', 'AssemblyView.m', 'Kernels_x86_64.S', 'Parade_x86_64.S']]
+sources = [ROOT / 'native' / name for name in ['Game.m', 'TableView.m', 'Mahjong.m', 'MahjongDraw.m', 'MahjongView.m', 'Kernels.c', 'History.m', 'Warp.c', 'CPURace.m', 'AssemblyView.m', 'TimeMachine.m', 'DesktopBend.m', 'Kernels_x86_64.S', 'Warp_x86_64.S', 'Parade_x86_64.S']]
 flags = ['-arch', 'x86_64', '-mmacosx-version-min=10.10', '-fno-objc-arc', '-fblocks', '-Os', '-Werror=unguarded-availability', '-DPF_ASSEMBLY_EDITION=1', '-Wno-deprecated-declarations']
-frameworks = ['-framework', 'Cocoa', '-framework', 'CoreGraphics']
+frameworks = ['-framework', 'Cocoa', '-framework', 'CoreGraphics', '-lz']
 run('xcrun', 'clang', *flags, ROOT / 'native/main.m', *sources, *frameworks, '-o', WORK / 'Pasjans-x86_64')
 shutil.copy2(WORK / 'Pasjans-x86_64', CONTENTS / 'MacOS/PasjansFortel')
 # Export sprites for the desktop animation.

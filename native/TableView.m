@@ -219,7 +219,7 @@ void PFDrawCelebrationCard(NSInteger rank,NSInteger suit,NSRect rect,NSImage *ba
         NSMutableArray *actions=[NSMutableArray array];for(NSInteger i=0;i<8;i++) { NSButton *button=[self button:@"" action:@selector(mahjongAction:) primary:NO];button.tag=i;button.hidden=YES;[actions addObject:button]; } self.mahjongButtons=actions;self.mahjongOptions=@[];
         self.chosenMode=[self.game gameKind]; self.chosenDifficulty=[self.game.state[@"difficulty"] integerValue];
         self.choosingGame=!restored; self.dialogOpen=self.choosingGame; [self updateChoices];
-        self.extrasButton=[self button:@"Dodatki" action:@selector(showExtras:) primary:NO];self.extrasButton.toolTip=@"Ucieczka Fortela, wyścig CPU i mikroskop";
+        self.extrasButton=[self button:@"Dodatki" action:@selector(showExtras:) primary:NO];self.extrasButton.toolTip=@"Pokazy na pulpicie, wehikuł czasu i wyścigi CPU";
         self.active=YES; self.hintButton.title=@"Nos Fortela";self.hintButton.action=@selector(nose:);self.hintButton.toolTip=@"Nos Fortela — szuka obiecującego ruchu";
     }
     return self;
@@ -441,8 +441,9 @@ void PFDrawCelebrationCard(NSInteger rank,NSInteger suit,NSRect rect,NSImage *ba
     [self setNeedsDisplay:YES];
 }
 - (NSInteger)runAlert:(NSAlert *)alert { self.dialogOpen=YES; [self syncTimer]; NSInteger result=[alert runModal]; self.dialogOpen=self.choosingGame; [self syncTimer]; return result; }
+- (BOOL)extraIsOpen { return self.timeMachineView || self.bendView || self.secretView || self.asmParadeActive; }
 - (void)newGame:(id)sender {
-    if(self.finishTimer) return;
+    if(self.finishTimer || [self extraIsOpen]) return;
     self.chosenMode=[self.game gameKind]; self.chosenDifficulty=[self.game.state[@"difficulty"] integerValue];
     self.choosingGame=YES; self.dialogOpen=YES; self.selection=nil; self.hintMove=nil; self.pressed=nil; self.dragging=NO;
     [self.game save]; [self syncTimer]; [self updateChoices]; [[self window] makeFirstResponder:self];
@@ -459,6 +460,7 @@ void PFDrawCelebrationCard(NSInteger rank,NSInteger suit,NSRect rect,NSImage *ba
     [self refresh:[self.game isMahjongTable]?self.game.state[@"message"]:[self.game isMahjongSolo]?@"Znajdź dwie takie same, wolne płytki.":[self.game isFreeCell]?@"FreeCell. Wolne komórki pomogą Ci uporządkować karty.":@"Nowe rozdanie. Masz czas."];
 }
 - (void)help:(id)sender {
+    if([self extraIsOpen]) return;
     NSAlert *alert=[[[NSAlert alloc] init] autorelease]; [alert setMessageText:@"Pasjans Fortel — jak grać"];
     if([self.game gameKind]>=2) {
         [alert setMessageText:[self.game isMahjongSolo]?@"Mahjong solo — jak grać":@"Mahjong dla 4 graczy — zasady domowe"];
@@ -500,6 +502,7 @@ void PFDrawCelebrationCard(NSInteger rank,NSInteger suit,NSRect rect,NSImage *ba
     if([self.game.state[@"elapsed"] integerValue]%10==0) [self.game save];
 }
 - (void)syncTimer {
+    if(self.bendView && (!self.active || self.window.miniaturized)) [self cancelBend];
     if((self.secretView || self.asmParadeActive) && (!self.active || self.window.miniaturized)) [self cancelSecret];
     BOOL foreground=self.active && !self.dialogOpen && !self.window.miniaturized;
     BOOL run=foreground && [self.game.state[@"started"] boolValue] && ![self.game finished];
@@ -509,6 +512,6 @@ void PFDrawCelebrationCard(NSInteger rank,NSInteger suit,NSRect rect,NSImage *ba
     if(computer && !self.computerTimer) self.computerTimer=[NSTimer scheduledTimerWithTimeInterval:.5 target:self selector:@selector(mahjongComputerStep:) userInfo:nil repeats:NO];
     else if(!computer && self.computerTimer) { [self.computerTimer invalidate];self.computerTimer=nil; }
 }
-- (void)shutdown { self.assemblyClosed=YES;[self cancelSecret]; [self.clockTimer invalidate]; self.clockTimer=nil; [self.finishTimer invalidate]; self.finishTimer=nil; [self.computerTimer invalidate];self.computerTimer=nil;[NSObject cancelPreviousPerformRequestsWithTarget:self]; [self.game save]; }
+- (void)shutdown { self.assemblyClosed=YES;[self closeTimeMachine];[self cancelBend];[self cancelSecret]; [self.clockTimer invalidate]; self.clockTimer=nil; [self.finishTimer invalidate]; self.finishTimer=nil; [self.computerTimer invalidate];self.computerTimer=nil;[NSObject cancelPreviousPerformRequestsWithTarget:self]; [self.game save]; }
 - (void)dealloc { [self shutdown]; [_game release]; [_cardBack release]; [_cardPhoto release]; [_hits release]; [_selection release]; [_hintMove release]; [_pressed release]; [_status release]; [_undoButton release]; [_hintButton release]; [_dealButton release]; [_helpButton release];[_extrasButton release]; [_finishButton release]; [_gameChoices release]; [_difficultyChoices release]; [_startButton release]; [_resumeButton release];[_mahjongButtons release];[_mahjongOptions release]; [super dealloc]; }
 @end

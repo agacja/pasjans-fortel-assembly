@@ -11,3 +11,17 @@ void PFFillPixelsC(uint32_t *pixels,uint32_t color,size_t count) {
 }
 
 void PFIntersectionC(const PFMask *a,const PFMask *b,uint64_t out[3]) { for(size_t i=0;i<3;i++) out[i]=a->word[i]&b->word[i]; }
+
+int PFCardAcceptC(const PFCardMove *m) {
+    if(m->kind==PFCardCell) return m->targetRank==0 && m->count==1;
+    if(m->kind==PFCardFoundation)
+        return m->count==1 && m->suit==m->targetSuit && m->rank==m->targetRank+1;
+    if(m->freeCell && m->count>m->capacity) return 0;
+    if(m->targetRank==0) return m->freeCell || m->rank==13;
+    unsigned red=m->suit==1 || m->suit==2, targetRed=m->targetSuit==1 || m->targetSuit==2;
+    return m->targetRank==m->rank+1 && red!=targetRed;
+}
+
+void PFXorBytesC(uint8_t *destination,const uint8_t *source,size_t length) {
+    for(size_t i=0;i<length;i++) destination[i]^=source[i];
+}

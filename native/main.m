@@ -26,13 +26,15 @@
     [gameMenu addItem:[self item:@"Wnętrze CPU Fortela…" action:@selector(cpuMicroscope:) key:@"i" target:self.table]];
     [gameMenu addItem:[self item:@"Sekret Fortela — podgląd" action:@selector(secretPreview:) key:@"" target:self.table]];
     [gameMenu addItem:[self item:@"Ucieczka Fortela — ustawienia…" action:@selector(escapeSettings:) key:@"" target:self.table]];
+    [gameMenu addItem:[self item:@"Fortel wygina pulpit…" action:@selector(bendDesktop:) key:@"" target:self.table]];
+    [gameMenu addItem:[self item:@"Wehikuł czasu…" action:@selector(timeMachine:) key:@"t" target:self.table]];
     [gameItem setSubmenu:gameMenu];
     NSMenuItem *windowItem=[[[NSMenuItem alloc] init] autorelease]; [bar addItem:windowItem]; NSMenu *windowMenu=[[[NSMenu alloc] initWithTitle:@"Okno"] autorelease];
     [windowMenu addItemWithTitle:@"Minimalizuj" action:@selector(performMiniaturize:) keyEquivalent:@"m"]; [windowMenu addItemWithTitle:@"Powiększ" action:@selector(performZoom:) keyEquivalent:@""]; [windowItem setSubmenu:windowMenu]; [NSApp setWindowsMenu:windowMenu]; [NSApp setMainMenu:bar];
     [self.window makeKeyAndOrderFront:nil]; [self.window makeFirstResponder:self.table]; [NSApp activateIgnoringOtherApps:YES]; [self.table syncTimer];
 }
 - (void)about:(id)sender {
-    [NSApp orderFrontStandardAboutPanelWithOptions:@{@"ApplicationName":@"Pasjans Fortel",@"ApplicationVersion":@"1.5 Assembly",@"Copyright":@"Pasjans, FreeCell i dwa warianty Mahjong dla OS X Yosemite 10.10 i nowszych.\nDziała bez internetu. Objective-C + AppKit."}];
+    [NSApp orderFrontStandardAboutPanelWithOptions:@{@"ApplicationName":@"Pasjans Fortel",@"ApplicationVersion":@"1.6 Assembly",@"Copyright":@"Pasjans, FreeCell i dwa warianty Mahjong dla OS X Yosemite 10.10 i nowszych.\nDziała bez internetu. Objective-C + AppKit."}];
 }
 - (void)applicationDidBecomeActive:(NSNotification *)notification { self.table.active=YES; [self.table syncTimer]; }
 - (void)applicationDidResignActive:(NSNotification *)notification { self.table.active=NO; [self.table syncTimer]; [self.table.game save]; }
