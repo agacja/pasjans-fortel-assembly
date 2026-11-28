@@ -1,0 +1,158 @@
+[
+  {
+    "sha256": "369c2895040cc96d94c18bde7130a346342a56c5c6073ff8a63a010002a81ba1",
+    "samples": [
+      {
+        "wall_seconds": 4.143574917,
+        "cpu_seconds": 4.141512,
+        "resident_bytes": 38395904,
+        "footprint_bytes": 27670520
+      },
+      {
+        "wall_seconds": 4.157453292,
+        "cpu_seconds": 4.155557,
+        "resident_bytes": 39063552,
+        "footprint_bytes": 28354576
+      },
+      {
+        "wall_seconds": 4.151204667,
+        "cpu_seconds": 4.146627,
+        "resident_bytes": 39755776,
+        "footprint_bytes": 29046800
+      }
+    ],
+    "warm_resident_bytes": 37658624,
+    "warm_footprint_bytes": 26933240,
+    "variant": "C_Os"
+  },
+  {
+    "sha256": "369c2895040cc96d94c18bde7130a346342a56c5c6073ff8a63a010002a81ba1",
+    "samples": [
+      {
+        "wall_seconds": 4.21138225,
+        "cpu_seconds": 4.193469,
+        "resident_bytes": 40505344,
+        "footprint_bytes": 29857880
+      },
+      {
+        "wall_seconds": 4.154753042,
+        "cpu_seconds": 4.143889,
+        "resident_bytes": 41275392,
+        "footprint_bytes": 30644336
+      },
+      {
+        "wall_seconds": 4.101661,
+        "cpu_seconds": 4.098471,
+        "resident_bytes": 42115072,
+        "footprint_bytes": 31484016
+      }
+    ],
+    "warm_resident_bytes": 37326848,
+    "warm_footprint_bytes": 26662976,
+    "variant": "ASM"
+  },
+  {
+    "sha256": "369c2895040cc96d94c18bde7130a346342a56c5c6073ff8a63a010002a81ba1",
+    "samples": [
+      {
+        "wall_seconds": 4.122026292,
+        "cpu_seconds": 4.115669,
+        "resident_bytes": 39747584,
+        "footprint_bytes": 29100120
+      },
+      {
+        "wall_seconds": 4.086993375,
+        "cpu_seconds": 4.083713,
+        "resident_bytes": 40751104,
+        "footprint_bytes": 30103640
+      },
+      {
+        "wall_seconds": 4.108845583,
+        "cpu_seconds": 4.105389,
+        "resident_bytes": 41361408,
+        "footprint_bytes": 30746760
+      }
+    ],
+    "warm_resident_bytes": 38780928,
+    "warm_footprint_bytes": 28133464,
+    "variant": "C_O3"
+  },
+  {
+    "sha256": "369c2895040cc96d94c18bde7130a346342a56c5c6073ff8a63a010002a81ba1",
+    "samples": [
+      {
+        "wall_seconds": 4.154368791,
+        "cpu_seconds": 4.141977,
+        "resident_bytes": 55525376,
+        "footprint_bytes": 30590112
+      },
+      {
+        "wall_seconds": 4.111209416,
+        "cpu_seconds": 4.107719,
+        "resident_bytes": 56336384,
+        "footprint_bytes": 31397024
+      },
+      {
+        "wall_seconds": 4.116620208,
+        "cpu_seconds": 4.112536,
+        "resident_bytes": 57532416,
+        "footprint_bytes": 32593056
+      }
+    ],
+    "warm_resident_bytes": 54140928,
+    "warm_footprint_bytes": 29172848,
+    "variant": "C_O3"
+  },
+  {
+    "sha256": "369c2895040cc96d94c18bde7130a346342a56c5c6073ff8a63a010002a81ba1",
+    "samples": [
+      {
+        "wall_seconds": 4.107347208,
+        "cpu_seconds": 4.10555,
+        "resident_bytes": 38113280,
+        "footprint_bytes": 27318144
+      },
+      {
+        "wall_seconds": 4.1487575,
+        "cpu_seconds": 4.142938,
+        "resident_bytes": 40431616,
+        "footprint_bytes": 29669296
+      },
+      {
+        "wall_seconds": 4.167038542,
+        "cpu_seconds": 4.156632,
+        "resident_bytes": 40984576,
+        "footprint_bytes": 30222256
+      }
+    ],
+    "warm_resident_bytes": 37031936,
+    "warm_footprint_bytes": 26236800,
+    "variant": "ASM"
+  },
+  {
+    "sha256": "369c2895040cc96d94c18bde7130a346342a56c5c6073ff8a63a010002a81ba1",
+    "samples": [
+      {
+        "wall_seconds": 4.150467334,
+        "cpu_seconds": 4.140558,
+        "resident_bytes": 39362560,
+        "footprint_bytes": 28764320
+      },
+      {
+        "wall_seconds": 4.135708083,
+        "cpu_seconds": 4.130767,
+        "resident_bytes": 39944192,
+        "footprint_bytes": 29345952
+      },
+      {
+        "wall_seconds": 4.090930791,
+        "cpu_seconds": 4.086119,
+        "resident_bytes": 41144320,
+        "footprint_bytes": 30546080
+      }
+    ],
+    "warm_resident_bytes": 37699584,
+    "warm_footprint_bytes": 27052120,
+    "variant": "C_Os"
+  }
+]
