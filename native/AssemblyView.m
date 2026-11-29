@@ -6,7 +6,7 @@
 #include <math.h>
 #include <string.h>
 
-static NSColor *AGold(void) { return [NSColor colorWithCalibratedRed:.86 green:.73 blue:.48 alpha:1]; }
+static NSColor *AGold(void) { return PFAccent(); }
 static void AText(NSString *text,NSRect box,CGFloat size,BOOL mono) {
     NSFont *font=[NSFont fontWithName:mono?@"Menlo":@"Georgia" size:size]?:[NSFont systemFontOfSize:size];
     [text drawInRect:box withAttributes:@{NSFontAttributeName:font,NSForegroundColorAttributeName:[NSColor colorWithCalibratedWhite:.93 alpha:1]}];
@@ -72,7 +72,7 @@ static void AText(NSString *text,NSRect box,CGFloat size,BOOL mono) {
 - (void)keyDown:(NSEvent *)event { if(event.keyCode==53) [self finish:nil]; }
 - (void)drawRect:(NSRect)rect {
     CGFloat t=self.frameIndex/239.0,w=self.bounds.size.width,h=self.bounds.size.height;
-    [[NSColor colorWithCalibratedRed:.06 green:.20 blue:.17 alpha:1] setFill];NSRectFill(self.bounds);
+    [PFNight() setFill];NSRectFill(self.bounds);
     NSPoint center=[self positionAt:t];CGFloat width=MIN(210,h*.38),height=width*1.15;
     [NSGraphicsContext saveGraphicsState];
     CGFloat alpha=MIN(1,MIN(t/.035,(1-t)/.045));CGContextSetAlpha((CGContextRef)[NSGraphicsContext currentContext].graphicsPort,MAX(0,alpha));
@@ -88,7 +88,7 @@ static void AText(NSString *text,NSRect box,CGFloat size,BOOL mono) {
     [[NSColor colorWithCalibratedRed:.97 green:.94 blue:.85 alpha:1] setFill];[frame fill];shadow.shadowColor=[NSColor clearColor];[shadow set];
     [AGold() setStroke];[frame setLineWidth:2];[frame stroke];
     [NSGraphicsContext saveGraphicsState];NSBezierPath *outline=[NSBezierPath bezierPathWithRoundedRect:photo xRadius:13 yRadius:13];[outline addClip];[self.pixels drawInRect:photo fromRect:NSZeroRect operation:NSCompositeSourceOver fraction:1 respectFlipped:YES hints:@{NSImageHintInterpolation:@(NSImageInterpolationNone)}];[NSGraphicsContext restoreGraphicsState];[AGold() setStroke];[outline setLineWidth:1];[outline stroke];
-    NSRect plaque=NSMakeRect(center.x-55,NSMaxY(photo)-8,110,28);NSBezierPath *badge=[NSBezierPath bezierPathWithRoundedRect:plaque xRadius:14 yRadius:14];[[NSColor colorWithCalibratedRed:.07 green:.24 blue:.19 alpha:1] setFill];[badge fill];[AGold() setStroke];[badge stroke];
+    NSRect plaque=NSMakeRect(center.x-55,NSMaxY(photo)-8,110,28);NSBezierPath *badge=[NSBezierPath bezierPathWithRoundedRect:plaque xRadius:14 yRadius:14];[PFHex(0x1c4032) setFill];[badge fill];[AGold() setStroke];[badge stroke];
     NSDictionary *type=@{NSFontAttributeName:[NSFont fontWithName:@"Georgia-Bold" size:13]?:[NSFont boldSystemFontOfSize:13],NSForegroundColorAttributeName:AGold()};NSSize text=[@"F O R T E L" sizeWithAttributes:type];[@"F O R T E L" drawAtPoint:NSMakePoint(NSMidX(plaque)-text.width/2,NSMidY(plaque)-text.height/2) withAttributes:type];
     [NSGraphicsContext restoreGraphicsState];
     AText(@"Sekret Fortela",NSMakeRect(28,52,w-56,34),26,NO);
@@ -113,7 +113,7 @@ static void AText(NSString *text,NSRect box,CGFloat size,BOOL mono) {
 - (void)next:(id)sender { self.step=(self.step+1)%4;[self setNeedsDisplay:YES]; }
 - (void)other:(id)sender { self.tile=(self.tile+1)%[self.state[@"tiles"] count];self.step=0;self.trace=PFCPUSnapshot(self.state,self.tile);[self setNeedsDisplay:YES]; }
 - (void)drawRect:(NSRect)rect {
-    [[NSColor colorWithCalibratedRed:.06 green:.18 blue:.15 alpha:1] setFill];NSRectFill(self.bounds);
+    [PFNight() setFill];NSRectFill(self.bounds);
     if(!self.trace) self.trace=PFCPUSnapshot(self.state,self.tile);
     AText([NSString stringWithFormat:@"Płytka %lu · %@",(unsigned long)self.tile+1,PFMJTileName([self.trace[@"type"] integerValue])],NSMakeRect(12,12,570,26),17,NO);
     AText(@[@"1 / 4 · Co przykrywa płytkę?",@"2 / 4 · Co blokuje lewy bok?",@"3 / 4 · Co blokuje prawy bok?",@"4 / 4 · Czy można ją wybrać?"][self.step],NSMakeRect(12,47,570,26),18,NO);

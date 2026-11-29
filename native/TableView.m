@@ -1,10 +1,9 @@
 #import "TableView.h"
 #import "MahjongDraw.h"
 static NSColor *C(CGFloat r,CGFloat g,CGFloat b,CGFloat a) { return [NSColor colorWithCalibratedRed:r green:g blue:b alpha:a]; }
-static NSColor *Cream(void) { return C(.96,.94,.86,1); }
-static NSColor *Gold(void) { return C(.88,.76,.52,1); }
+static NSColor *Gold(void) { return PFAccent(); }
 static void Text(NSString *text, NSRect rect, CGFloat size, NSColor *color, BOOL serif, NSTextAlignment alignment) {
-    NSFont *font=serif ? [NSFont fontWithName:@"Georgia" size:size] : [NSFont systemFontOfSize:size];
+    NSFont *font=serif ? PFDisplayFont(size) : [NSFont systemFontOfSize:size];
     NSDictionary *attributes=@{NSFontAttributeName:font ?: [NSFont systemFontOfSize:size], NSForegroundColorAttributeName:color};
     NSString *visible=text;
     NSSize measured=[visible sizeWithAttributes:attributes];
@@ -55,54 +54,115 @@ static void Suit(NSInteger suit, NSPoint center, CGFloat size, NSColor *ink) {
     }
     [NSGraphicsContext restoreGraphicsState];
 }
-static void CourtHalf(NSInteger rank, NSColor *ink) {
-    NSColor *gold=C(.74,.58,.35,1), *face=C(.95,.87,.71,1);
-    PFPolygon(@[P(24,79),P(29,65),P(41,59),P(55,59),P(67,66),P(72,79)],ink,nil,0);
-    Line(NSMakePoint(33,64),NSMakePoint(48,78),gold,3); Line(NSMakePoint(48,78),NSMakePoint(62,64),gold,3);
-    Line(NSMakePoint(24,77),NSMakePoint(40,67),gold,2); Line(NSMakePoint(56,67),NSMakePoint(72,77),gold,2);
-    PFPolygon(@[P(37,41),P(38,54),P(48,62),P(58,54),P(59,41)],face,gold,1);
-    if(rank==13) PFPolygon(@[P(36,43),P(31,24),P(42,31),P(48,21),P(54,31),P(65,24),P(60,43)],gold,ink,1.2);
-    else if(rank==12) { PFPolygon(@[P(34,43),P(32,29),P(41,34),P(48,24),P(55,34),P(64,29),P(62,43)],gold,nil,0); [ink setFill]; [[NSBezierPath bezierPathWithOvalInRect:NSMakeRect(45,23,6,6)] fill]; }
-    else { PFPolygon(@[P(32,42),P(32,31),P(46,28),P(58,24),P(65,35),P(61,43)],ink,nil,0); PFPolygon(@[P(48,29),P(57,18),P(66,19),P(57,32)],gold,nil,0); }
-    Line(NSMakePoint(40,46),NSMakePoint(44,46),ink,1.2); Line(NSMakePoint(52,46),NSMakePoint(56,46),ink,1.2);
-    Line(NSMakePoint(48,46),NSMakePoint(46,53),ink,1); Line(NSMakePoint(46,53),NSMakePoint(50,53),ink,1); Line(NSMakePoint(44,57),NSMakePoint(52,57),ink,1);
+// Small engraved flourishes are native paths, so the deck stays sharp at any size.
+static void CardFlourish(NSPoint point, CGFloat scale, NSColor *ink) {
+    [NSGraphicsContext saveGraphicsState];
+    NSAffineTransform *t=[NSAffineTransform transform];[t translateXBy:point.x yBy:point.y];[t scaleBy:scale];[t concat];
+    NSBezierPath *scroll=[NSBezierPath bezierPath];
+    [scroll moveToPoint:NSMakePoint(-18,0)];
+    [scroll curveToPoint:NSMakePoint(-4,0) controlPoint1:NSMakePoint(-17,-8) controlPoint2:NSMakePoint(-5,-7)];
+    [scroll curveToPoint:NSMakePoint(-12,1) controlPoint1:NSMakePoint(-5,5) controlPoint2:NSMakePoint(-13,5)];
+    [scroll moveToPoint:NSMakePoint(18,0)];
+    [scroll curveToPoint:NSMakePoint(4,0) controlPoint1:NSMakePoint(17,-8) controlPoint2:NSMakePoint(5,-7)];
+    [scroll curveToPoint:NSMakePoint(12,1) controlPoint1:NSMakePoint(5,5) controlPoint2:NSMakePoint(13,5)];
+    [ink setStroke];[scroll setLineWidth:.65];[scroll stroke];
+    PFPolygon(@[P(0,-4),P(2,0),P(0,4),P(-2,0)],nil,ink,.55);
+    [NSGraphicsContext restoreGraphicsState];
+}
+static void CardFrame(NSRect box, NSColor *ink, CGFloat width) {
+    NSBezierPath *p=[NSBezierPath bezierPathWithRoundedRect:box xRadius:3 yRadius:3];
+    [ink setStroke];[p setLineWidth:width];[p stroke];
+}
+static void CardLaurel(NSRect box, NSColor *ink) {
+    [NSGraphicsContext saveGraphicsState];
+    NSAffineTransform *t=[NSAffineTransform transform];[t translateXBy:NSMidX(box) yBy:NSMidY(box)];[t scaleXBy:box.size.width/64 yBy:box.size.height/78];[t concat];
+    [ink setStroke];
+    for(NSInteger side=-1;side<=1;side+=2) {
+        NSBezierPath *stem=[NSBezierPath bezierPath];[stem moveToPoint:NSMakePoint(0,38)];
+        [stem curveToPoint:NSMakePoint(side*21,-32) controlPoint1:NSMakePoint(side*41,28) controlPoint2:NSMakePoint(side*40,-13)];
+        [stem setLineWidth:.6];[stem stroke];
+        for(NSInteger i=0;i<9;i++) {
+            CGFloat a=(-57+i*14)*M_PI/180, x=side*(29*cos(a)),y=29*sin(a);
+            NSBezierPath *leaf=[NSBezierPath bezierPath];[leaf moveToPoint:NSMakePoint(x,y)];
+            [leaf curveToPoint:NSMakePoint(x+side*7,y-6) controlPoint1:NSMakePoint(x+side*1,y-7) controlPoint2:NSMakePoint(x+side*6,y-9)];
+            [leaf curveToPoint:NSMakePoint(x,y) controlPoint1:NSMakePoint(x+side*8,y-1) controlPoint2:NSMakePoint(x+side*3,y+1)];
+            [leaf setLineWidth:.5];[leaf stroke];
+        }
+    }
+    [NSGraphicsContext restoreGraphicsState];
+}
+static void CourtEmblem(NSInteger rank, NSInteger suit, NSColor *ink) {
+    NSColor *green=PFCardGreen(),*gold=PFCardGold();
+    NSRect seal=NSMakeRect(30,39,52,77);
+    NSBezierPath *oval=[NSBezierPath bezierPathWithOvalInRect:seal];
+    [PFHex(0xe3e9d9) setFill];[oval fill];[green setStroke];[oval setLineWidth:.65];[oval stroke];
+    [gold setStroke];[[NSBezierPath bezierPathWithOvalInRect:NSInsetRect(seal,3,3)] stroke];
+    CardLaurel(NSMakeRect(22,38,68,80),green);
+    // An engraved crown and serif monogram replace the blocky court illustration.
+    PFPolygon(@[P(43,51),P(41,43),P(49,47),P(56,39),P(63,47),P(71,43),P(69,51)],nil,gold,1);
+    Line(NSMakePoint(44,54),NSMakePoint(68,54),gold,.8);
+    NSString *name=rank==13?@"K":rank==12?@"Q":@"J";
+    Text(name,NSMakeRect(33,54,46,43),35,green,YES,NSTextAlignmentCenter);
+    Suit(suit,NSMakePoint(56,102),16,ink);
+}
+static void DrawCardBack(NSImage *photo) {
+    NSColor *green=PFCardGreen(),*gold=PFCardGold();
+    PFRoundedPanel(NSMakeRect(3,3,106,150),4,green,nil);
+    // A quiet lattice, like the engraved reverse of an old playing-card deck.
+    [NSGraphicsContext saveGraphicsState];
+    [[NSBezierPath bezierPathWithRoundedRect:NSMakeRect(9,9,94,138) xRadius:2 yRadius:2] addClip];
+    NSBezierPath *lattice=[NSBezierPath bezierPath];
+    for(NSInteger x=-144;x<=256;x+=12) {
+        [lattice moveToPoint:NSMakePoint(x,9)];[lattice lineToPoint:NSMakePoint(x+138,147)];
+        [lattice moveToPoint:NSMakePoint(x,9)];[lattice lineToPoint:NSMakePoint(x-138,147)];
+    }
+    [[PFHex(0xa5bb8e) colorWithAlphaComponent:.23] setStroke];[lattice setLineWidth:.35];[lattice stroke];
+    [NSGraphicsContext restoreGraphicsState];
+    CardFrame(NSMakeRect(6,6,100,144),gold,.8);
+    CardFrame(NSMakeRect(9,9,94,138),gold,.35);
+    CardFlourish(NSMakePoint(56,20),1.25,gold);
+    CardFlourish(NSMakePoint(56,137),1.25,gold);
+    NSRect oval=NSMakeRect(23,36,66,84);
+    NSBezierPath *mount=[NSBezierPath bezierPathWithOvalInRect:NSInsetRect(oval,-6,-6)];
+    [green setFill];[mount fill];[gold setStroke];[mount setLineWidth:.65];[mount stroke];
+    CardLaurel(NSMakeRect(18,31,76,94),gold);
+    if(photo) PFMJDrawPortrait(oval,photo,1);
+    else Suit(0,NSMakePoint(56,78),32,gold);
+    [gold setStroke];[[NSBezierPath bezierPathWithOvalInRect:NSInsetRect(oval,-2,-2)] stroke];
+    PFRoundedPanel(NSMakeRect(34,120,44,10),3,green,nil);
+    Text(@"F O R T E L",NSMakeRect(34,120,44,10),6.5,PFHex(0xe0d2a1),YES,NSTextAlignmentCenter);
 }
 static void DrawCard(NSDictionary *card, NSRect rect, BOOL selected, CGFloat alpha, NSImage *cardBack, NSImage *cardPhoto) {
-    [NSGraphicsContext saveGraphicsState]; CGContextRef context=(CGContextRef)[[NSGraphicsContext currentContext] graphicsPort]; CGContextSetAlpha(context,alpha);
-    NSBezierPath *outline=[NSBezierPath bezierPathWithRoundedRect:rect xRadius:6 yRadius:6];
-    NSShadow *shadow=[[[NSShadow alloc] init] autorelease]; [shadow setShadowColor:C(0,0,0,.24)]; [shadow setShadowOffset:NSMakeSize(0,-2)]; [shadow setShadowBlurRadius:3]; [shadow set];
-    [C(.976,.953,.910,1) setFill]; [outline fill]; [shadow setShadowColor:[NSColor clearColor]]; [shadow set];
-    [C(.85,.84,.77,1) setStroke]; [outline setLineWidth:.7]; [outline stroke];
-    if(selected) { [Gold() setStroke]; [outline setLineWidth:3]; [outline stroke]; }
-    if(![card[@"up"] boolValue]) [outline addClip];
-    NSAffineTransform *transform=[NSAffineTransform transform]; [transform translateXBy:rect.origin.x yBy:rect.origin.y]; [transform scaleXBy:rect.size.width/112 yBy:rect.size.height/156]; [transform concat];
-    if(![card[@"up"] boolValue]) {
-        if(cardBack) {
-            [cardBack drawInRect:NSMakeRect(0,0,112,156) fromRect:NSZeroRect operation:NSCompositeSourceOver fraction:1 respectFlipped:YES hints:@{NSImageHintInterpolation:@(NSImageInterpolationHigh)}];
-        }
-        if(cardPhoto) {
-            // Crop the shared photograph at draw time.
-            NSRect oval=NSMakeRect(20.16,28.97,71.68,98.06);
-            [NSGraphicsContext saveGraphicsState];
-            [[NSBezierPath bezierPathWithOvalInRect:oval] addClip];
-            NSSize size=cardPhoto.size;
-            CGFloat scale=MAX(oval.size.width/size.width,oval.size.height/size.height);
-            NSRect imageRect=NSMakeRect(NSMidX(oval)-size.width*scale/2,NSMidY(oval)-size.height*scale/2,size.width*scale,size.height*scale);
-            [cardPhoto drawInRect:imageRect fromRect:NSZeroRect operation:NSCompositeSourceOver fraction:1 respectFlipped:YES hints:@{NSImageHintInterpolation:@(NSImageInterpolationHigh)}];
-            [NSGraphicsContext restoreGraphicsState];
-            [C(.69,.55,.34,1) setStroke]; NSBezierPath *ring=[NSBezierPath bezierPathWithOvalInRect:oval]; [ring setLineWidth:.45]; [ring stroke];
-        }
-    } else {
-        NSInteger rank=[card[@"rank"] integerValue], suit=[card[@"suit"] integerValue]; NSColor *ink=PFRed(card)?C(.620,.200,.255,1):C(.227,.165,.125,1);
+    // Keep the existing renderer signature for the animation/sprite callers.
+    (void)cardBack;
+    [NSGraphicsContext saveGraphicsState];
+    CGContextRef context=(CGContextRef)[[NSGraphicsContext currentContext] graphicsPort];CGContextSetAlpha(context,alpha);
+    NSBezierPath *outline=[NSBezierPath bezierPathWithRoundedRect:rect xRadius:5 yRadius:5];
+    NSShadow *shadow=[[[NSShadow alloc] init] autorelease];[shadow setShadowColor:C(0,0,0,.26)];[shadow setShadowOffset:NSMakeSize(0,-2)];[shadow setShadowBlurRadius:3];[shadow set];
+    [PFCardPaper() setFill];[outline fill];[shadow setShadowColor:[NSColor clearColor]];[shadow set];
+    [PFCardGold() setStroke];[outline setLineWidth:.6];[outline stroke];
+    [NSGraphicsContext saveGraphicsState];[outline addClip];
+    NSAffineTransform *transform=[NSAffineTransform transform];[transform translateXBy:rect.origin.x yBy:rect.origin.y];[transform scaleXBy:rect.size.width/112 yBy:rect.size.height/156];[transform concat];
+    if(![card[@"up"] boolValue]) DrawCardBack(cardPhoto);
+    else {
+        NSColor *green=PFCardGreen(),*gold=PFCardGold();
+        PFRoundedPanel(NSMakeRect(2.5,2.5,107,151),3.5,green,nil);
+        PFRoundedPanel(NSMakeRect(5,5,102,146),2,PFCardPaper(),nil);
+        CardFrame(NSMakeRect(7,7,98,142),gold,.4);
+        // Keep the full forty-point index band clear for overlapping FreeCell cards.
+        CardFrame(NSMakeRect(22,38,68,80),[green colorWithAlphaComponent:.38],.45);
+        CardFlourish(NSMakePoint(98,17),.35,gold);
+        CardFlourish(NSMakePoint(14,139),.35,gold);
+        NSInteger rank=[card[@"rank"] integerValue],suit=[card[@"suit"] integerValue];
+        // Burgundy preserves the red-suit grouping used by the game rules.
+        NSColor *ink=PFRed(card)?PFHex(0x8b3034):green;
         NSString *r=rank==1?@"A":rank==11?@"J":rank==12?@"Q":rank==13?@"K":[NSString stringWithFormat:@"%ld",(long)rank];
-        if(rank>10) {
-            NSRect face=NSMakeRect(25,39,62,78); [C(.96,.93,.85,1) setFill]; NSRectFill(face); [C(.74,.58,.35,1) setStroke]; NSFrameRect(face);
-            [NSGraphicsContext saveGraphicsState]; NSAffineTransform *t=[NSAffineTransform transform]; [t translateXBy:8 yBy:26]; [t scaleXBy:1 yBy:.65]; [t concat]; CourtHalf(rank,ink); [NSGraphicsContext restoreGraphicsState];
-            [NSGraphicsContext saveGraphicsState]; t=[NSAffineTransform transform]; [t translateXBy:104 yBy:130]; [t rotateByDegrees:180]; [t scaleXBy:1 yBy:.65]; [t concat]; CourtHalf(rank,ink); [NSGraphicsContext restoreGraphicsState];
-            Line(NSMakePoint(26,78),NSMakePoint(86,78),Gold(),1); Suit(suit,NSMakePoint(56,78),19,Gold());
-        } else if(rank==1) {
-            Line(NSMakePoint(40,47),NSMakePoint(56,35),Gold(),1); Line(NSMakePoint(56,35),NSMakePoint(72,47),Gold(),1);
-            Line(NSMakePoint(40,109),NSMakePoint(56,121),Gold(),1); Line(NSMakePoint(56,121),NSMakePoint(72,109),Gold(),1); Suit(suit,NSMakePoint(56,78),45,ink);
+        if(rank>10) CourtEmblem(rank,suit,ink);
+        else if(rank==1) {
+            CardLaurel(NSMakeRect(25,43,62,69),green);
+            Suit(suit,NSMakePoint(56,78),35,ink);
+            CardFlourish(NSMakePoint(56,42),.65,gold);
+            CardFlourish(NSMakePoint(56,114),.65,gold);
         } else {
             NSMutableArray *points=[NSMutableArray array];
             if(rank==2) [points addObjectsFromArray:@[P(56,50),P(56,106)]];
@@ -110,23 +170,31 @@ static void DrawCard(NSDictionary *card, NSRect rect, BOOL selected, CGFloat alp
             if(rank>=4) [points addObjectsFromArray:@[P(36,50),P(76,50),P(36,106),P(76,106)]];
             if(rank==5) [points addObject:P(56,78)];
             if(rank>=6 && rank<=8) [points addObjectsFromArray:@[P(36,78),P(76,78)]];
-            if(rank==7 || rank==8) [points addObject:P(56,60)]; if(rank==8) [points addObject:P(56,96)];
+            if(rank==7 || rank==8) [points addObject:P(56,60)];if(rank==8) [points addObject:P(56,96)];
             if(rank>=9) [points addObjectsFromArray:@[P(36,69),P(76,69),P(36,87),P(76,87),P(56,rank==9?78:60)]];
             if(rank==10) [points addObject:P(56,96)];
-            for(NSValue *point in points) { NSPoint p=[point pointValue]; [NSGraphicsContext saveGraphicsState]; if(p.y>78) { NSAffineTransform *t=[NSAffineTransform transform]; [t translateXBy:p.x yBy:p.y]; [t rotateByDegrees:180]; [t concat]; Suit(suit,NSZeroPoint,rank>=8?18:20,ink); } else Suit(suit,p,rank>=8?18:20,ink); [NSGraphicsContext restoreGraphicsState]; }
+            for(NSValue *point in points) {
+                NSPoint p=point.pointValue;[NSGraphicsContext saveGraphicsState];
+                if(p.y>78) { NSAffineTransform *t=[NSAffineTransform transform];[t translateXBy:p.x yBy:p.y];[t rotateByDegrees:180];[t concat];Suit(suit,NSZeroPoint,rank>=8?16:18,ink); }
+                else Suit(suit,p,rank>=8?16:18,ink);
+                [NSGraphicsContext restoreGraphicsState];
+            }
         }
-        // Draw indices over the artwork.
-        NSFont *rankFont=[NSFont fontWithName:@"Georgia-Bold" size:PFCardRankSize]?:[NSFont boldSystemFontOfSize:PFCardRankSize];
-        NSDictionary *rankAttributes=@{NSFontAttributeName:rankFont,NSForegroundColorAttributeName:ink};
-        NSSize rankSize=[r sizeWithAttributes:rankAttributes];
+        NSFont *rankFont=[NSFont fontWithName:@"Baskerville-SemiBold" size:PFCardRankSize]?:[NSFont fontWithName:@"Georgia-Bold" size:PFCardRankSize]?:[NSFont boldSystemFontOfSize:PFCardRankSize];
+        NSDictionary *rankAttributes=@{NSFontAttributeName:rankFont,NSForegroundColorAttributeName:ink};NSSize rankSize=[r sizeWithAttributes:rankAttributes];
         for(NSInteger flip=0;flip<2;flip++) {
             [NSGraphicsContext saveGraphicsState];
-            if(flip) { NSAffineTransform *t=[NSAffineTransform transform]; [t translateXBy:112 yBy:156]; [t rotateByDegrees:180]; [t concat]; }
-            [r drawAtPoint:NSMakePoint(7,(PFCardIndexHeight-rankSize.height)/2) withAttributes:rankAttributes];
-            Suit(suit,NSMakePoint(7+rankSize.width+10,18),15,ink);
+            if(flip) { NSAffineTransform *t=[NSAffineTransform transform];[t translateXBy:112 yBy:156];[t rotateByDegrees:180];[t concat]; }
+            // Cover the fine border underneath indices; never sacrifice legibility for ornament.
+            [PFCardPaper() setFill];NSRectFill(NSMakeRect(7,5,rankSize.width+23,31));
+            [r drawAtPoint:NSMakePoint(9,(PFCardIndexHeight-rankSize.height)/2) withAttributes:rankAttributes];
+            Suit(suit,NSMakePoint(9+rankSize.width+10,19),14,ink);
             [NSGraphicsContext restoreGraphicsState];
         }
     }
+    [NSGraphicsContext restoreGraphicsState];
+    // Paint selection last, so the new deck border cannot cover the hint ring.
+    if(selected) { [Gold() setStroke];[outline setLineWidth:3];[outline stroke]; }
     [NSGraphicsContext restoreGraphicsState];
 }
 void PFDrawCelebrationCard(NSInteger rank,NSInteger suit,NSRect rect,NSImage *back,NSImage *photo) {
@@ -136,13 +204,19 @@ void PFDrawCelebrationCard(NSInteger rank,NSInteger suit,NSRect rect,NSImage *ba
 @property BOOL primary;
 @end
 @implementation PFButton
+- (BOOL)acceptsFirstResponder { return self.enabled; }
 - (void)drawRect:(NSRect)rect {
-    NSRect box=NSInsetRect([self bounds],1,1); NSBezierPath *path=[NSBezierPath bezierPathWithRoundedRect:box xRadius:5 yRadius:5];
-    if(self.primary) { [(self.highlighted?C(.98,.91,.75,1):C(.92,.84,.65,1)) setFill]; [path fill]; }
-    else if(self.highlighted) { [C(1,1,1,.08) setFill]; [path fill]; }
-    NSColor *color=self.primary?C(.09,.24,.19,1):C(.88,.92,.85,self.enabled?1:.35);
-    Text(self.title,NSMakeRect(2,([self bounds].size.height-20)/2,[self bounds].size.width-4,22),14,color,NO,NSTextAlignmentCenter);
-    if(self.window.firstResponder==self) { [Gold() setStroke]; [path setLineWidth:2]; [path stroke]; }
+    NSRect box=NSInsetRect(self.bounds,2,2);
+    NSColor *fill=self.primary?PFInk():PFBrandSoft();
+    NSColor *ink=self.primary?PFVellum():PFHex(0x245c3e);
+    if(self.highlighted) fill=self.primary?PFHex(0x28583f):PFHex(0xd2e2cc);
+    if(!self.enabled) { fill=PFHex(0xe5ecdf); ink=PFMuted(); }
+    PFRoundedPanel(box,12,fill,nil);
+    Text(self.title,NSInsetRect(box,7,0),14,ink,NO,NSTextAlignmentCenter);
+    if(self.window.firstResponder==self) {
+        NSBezierPath *focus=[NSBezierPath bezierPathWithRoundedRect:box xRadius:12 yRadius:12];
+        [PFBrand() setStroke]; [focus setLineWidth:3]; [focus stroke];
+    }
 }
 @end
 
@@ -155,28 +229,36 @@ void PFDrawCelebrationCard(NSInteger rank,NSInteger suit,NSRect rect,NSImage *ba
 @end
 @implementation PFTileButton
 - (BOOL)isFlipped { return YES; }
+- (BOOL)acceptsFirstResponder { return self.enabled; }
 - (void)drawRect:(NSRect)dirtyRect {
     BOOL selected=self.state==NSOnState;
     NSRect box=NSInsetRect(self.bounds,2,2);
-    NSBezierPath *outline=[NSBezierPath bezierPathWithRoundedRect:box xRadius:12 yRadius:12];
-    [(selected?C(.30,.44,.34,1):C(.12,.29,.25,1)) setFill]; [outline fill];
-    [(selected?Gold():C(.65,.77,.66,.35)) setStroke]; [outline setLineWidth:selected?2:1]; [outline stroke];
-    if(self.highlighted) { [C(1,1,1,.07) setFill]; [outline fill]; }
+    NSBezierPath *outline=[NSBezierPath bezierPathWithRoundedRect:box xRadius:18 yRadius:18];
+    [(selected?PFBrandSoft():PFVellum()) setFill]; [outline fill];
+    [(selected?PFBrand():PFLine()) setStroke]; [outline setLineWidth:selected?2:1]; [outline stroke];
+    if(self.highlighted) { [[PFBrand() colorWithAlphaComponent:.06] setFill]; [outline fill]; }
     CGFloat width=self.bounds.size.width, height=self.bounds.size.height;
-    BOOL compact=height<105; CGFloat artWidth=compact?92:112, textWidth=width-(self.artwork?artWidth+18:36);
-    Text(self.title,NSMakeRect(18,self.artwork?(compact?8:14):10,textWidth,30),self.artwork?(compact?19:21):18,Cream(),YES,NSTextAlignmentLeft);
-    Text(self.detail?:@"",NSMakeRect(18,self.artwork?(compact?38:49):39,textWidth,19),12,C(.75,.83,.74,1),NO,NSTextAlignmentLeft);
+    BOOL compact=height<105; CGFloat artWidth=compact?78:100;
+    CGFloat textWidth=width-(self.artwork?artWidth+28:56);
+    Text(self.title,NSMakeRect(18,self.artwork?(compact?8:17):8,textWidth,29),self.artwork?21:18,PFInk(),YES,NSTextAlignmentLeft);
+    Text(self.detail?:@"",NSMakeRect(18,self.artwork?(compact?37:53):37,textWidth,20),14,PFMuted(),NO,NSTextAlignmentLeft);
     if(self.artwork) {
-        Text(self.secondLine?:@"",NSMakeRect(18,compact?56:68,textWidth,19),12,C(.75,.83,.74,1),NO,NSTextAlignmentLeft);
-        CGFloat cardWidth=compact?35:43,cardHeight=cardWidth*1.4,cardY=(height-cardHeight-12)/2;
-        NSRect a=NSMakeRect(width-artWidth,cardY,cardWidth,cardHeight),b=NSMakeRect(width-artWidth+cardWidth*.65,cardY+12,cardWidth,cardHeight);
+        if(!compact) Text(self.secondLine?:@"",NSMakeRect(18,75,textWidth,20),14,PFMuted(),NO,NSTextAlignmentLeft);
+        CGFloat cardWidth=compact?31:42,cardHeight=cardWidth*1.4,cardY=(height-cardHeight-10)/2;
+        NSRect a=NSMakeRect(width-artWidth-5,cardY,cardWidth,cardHeight),b=NSMakeRect(width-artWidth-5+cardWidth*.65,cardY+10,cardWidth,cardHeight);
         if(self.artwork>=3) { PFMJDrawTile(self.artwork==3?0:27,a,NO,YES,self.cardPhoto);PFMJDrawTile(35,b,NO,YES,self.cardPhoto); }
         else {
             DrawCard(self.artwork==1?@{@"up":@NO}:@{@"up":@YES,@"rank":@7,@"suit":@0},a,NO,1,self.cardBack,self.cardPhoto);
             DrawCard(@{@"up":@YES,@"rank":self.artwork==1?@1:@6,@"suit":@1},b,NO,1,self.cardBack,self.cardPhoto);
         }
     }
-    if(self.window.firstResponder==self) { [Gold() setStroke]; [outline setLineWidth:3]; [outline stroke]; }
+    // A checkmark makes selection recognizable without relying on colour.
+    if(selected) {
+        NSRect mark=NSMakeRect(width-27,10,17,17);
+        PFRoundedPanel(mark,8.5,PFBrand(),nil);
+        Text(@"✓",mark,12,PFVellum(),NO,NSTextAlignmentCenter);
+    }
+    if(self.window.firstResponder==self) { [PFBrand() setStroke]; [outline setLineWidth:3]; [outline stroke]; }
 }
 - (void)dealloc { [_detail release]; [_secondLine release]; [_cardBack release]; [_cardPhoto release]; [super dealloc]; }
 @end
@@ -204,7 +286,7 @@ void PFDrawCelebrationCard(NSInteger rank,NSInteger suit,NSRect rect,NSImage *ba
         self.cardPhoto=[[[NSImage alloc] initWithContentsOfFile:[[NSBundle mainBundle] pathForResource:@"card-photo" ofType:@"png"]] autorelease];
         self.game=[[[PFGame alloc] init] autorelease]; BOOL restored=[self.game load];
         self.hits=[NSMutableArray array]; self.status=restored?@"Witaj ponownie. Twoje rozdanie już czeka.":@"Nowe rozdanie. Masz czas.";
-        self.undoButton=[self button:@"↶  Cofnij" action:@selector(undo:) primary:NO]; self.hintButton=[self button:@"◇ Podpowiedź" action:@selector(hint:) primary:NO]; self.helpButton=[self button:@"?" action:@selector(help:) primary:NO]; self.dealButton=[self button:@"Wybierz grę" action:@selector(newGame:) primary:YES]; self.finishButton=[self button:@"Dokończ grę" action:@selector(finish:) primary:YES];
+        self.undoButton=[self button:@"Cofnij" action:@selector(undo:) primary:NO]; self.hintButton=[self button:@"Podpowiedź" action:@selector(hint:) primary:NO]; self.helpButton=[self button:@"Jak grać" action:@selector(help:) primary:NO]; self.dealButton=[self button:@"Wybierz grę" action:@selector(newGame:) primary:YES]; self.finishButton=[self button:@"Dokończ grę" action:@selector(finish:) primary:YES];
         [self.undoButton setToolTip:@"Cofnij ruch (⌘Z lub U)"]; [self.hintButton setToolTip:@"Podpowiedź (H)"]; [self.helpButton setToolTip:@"Jak grać"]; [self.dealButton setToolTip:@"Wybierz pasjans, FreeCell lub Mahjong"];
         PFTileButton *classic=[self tile:@"Klasyczny pasjans" tag:0 action:@selector(chooseMode:)];
         classic.artwork=1; classic.detail=@"Odkrywaj karty."; classic.secondLine=@"Układaj kolory."; classic.cardBack=self.cardBack; classic.cardPhoto=self.cardPhoto;
@@ -220,7 +302,7 @@ void PFDrawCelebrationCard(NSInteger rank,NSInteger suit,NSRect rect,NSImage *ba
         self.chosenMode=[self.game gameKind]; self.chosenDifficulty=[self.game.state[@"difficulty"] integerValue];
         self.choosingGame=!restored; self.dialogOpen=self.choosingGame; [self updateChoices];
         self.extrasButton=[self button:@"Dodatki" action:@selector(showExtras:) primary:NO];self.extrasButton.toolTip=@"Pokazy na pulpicie, wehikuł czasu i wyścigi CPU";
-        self.active=YES; self.hintButton.title=@"Nos Fortela";self.hintButton.action=@selector(nose:);self.hintButton.toolTip=@"Nos Fortela — szuka obiecującego ruchu";
+        self.active=YES; self.hintButton.title=@"Podpowiedź";self.hintButton.action=@selector(nose:);self.hintButton.toolTip=@"Nos Fortela — podpowiedź (H lub ⌘J)";
     }
     return self;
 }
@@ -256,22 +338,16 @@ void PFDrawCelebrationCard(NSInteger rank,NSInteger suit,NSRect rect,NSImage *ba
         for(NSInteger j=0;j<(NSInteger)[cards count];j++) { [self addHit:PFRef(@"tableau",i,j) frame:NSMakeRect(x,y,self.cardWidth,self.cardHeight) card:cards[j]]; bottom=MAX(bottom,y+self.cardHeight); y+=[cards[j][@"up"] boolValue]?up:down; }
     }
     self.tableBottom=bottom;
-    CGFloat controlWidth=width<900?91:112, newX=width-layout.padding-110;
-    CGFloat controlY=layout.compact?13:25, controlHeight=layout.compact?36:40;
-    [self.dealButton setFrame:NSMakeRect(newX,controlY,110,controlHeight)];
-    [self.helpButton setFrame:NSMakeRect(newX-43,controlY,30,controlHeight)];
-    [self.hintButton setFrame:NSMakeRect(newX-43-controlWidth,controlY,controlWidth,controlHeight)];
-    [self.undoButton setFrame:NSMakeRect(newX-43-controlWidth-90,controlY,85,controlHeight)];
-    [self.extrasButton setFrame:NSMakeRect(self.undoButton.frame.origin.x-88,controlY,82,controlHeight)];
+    [self layoutToolbarCompact:layout.compact];
     [self.undoButton setEnabled:[self.game.history count]>0 && !self.finishTimer]; [self.hintButton setEnabled:!self.finishTimer]; [self.dealButton setEnabled:!self.finishTimer];
-    [self.finishButton setTitle:@"Dokończ grę"];[self.finishButton setFrame:NSMakeRect(width/2-65,layout.statusY-1,130,28)]; [self.finishButton setHidden:![self.game canFinish] || self.finishTimer!=nil];
+    [self.finishButton setTitle:@"Dokończ grę"];[self.finishButton setFrame:NSMakeRect(width/2-65,layout.statusY-3,130,34)]; [self.finishButton setHidden:![self.game canFinish] || self.finishTimer!=nil];
 }
 - (void)setFrameSize:(NSSize)size { [super setFrameSize:size]; [self setNeedsDisplay:YES]; }
 - (NSString *)timeText { NSInteger t=[self.game.state[@"elapsed"] integerValue]; return [NSString stringWithFormat:@"%ld:%02ld",(long)(t/60),(long)(t%60)]; }
 - (void)updateChoices {
     NSArray *details=@[@[@"Mniej zakrytych kart",@"Dobieranie po jednej",@"Dobieranie po trzy"],@[@"6 wolnych komórek",@"4 wolne komórki",@"2 wolne komórki"],@[@"Ogród · 48 płytek",@"Pawilon · 96 płytek",@"Pałac · 144 płytki"],@[@"Spokojni rywale",@"Uważni rywale",@"Silni rywale"]][self.chosenMode];
-    for(PFTileButton *tile in self.gameChoices) { [tile setState:tile.tag==self.chosenMode?NSOnState:NSOffState]; [tile setNeedsDisplay:YES]; }
-    for(PFTileButton *tile in self.difficultyChoices) { tile.detail=details[tile.tag]; [tile setToolTip:tile.detail]; [tile setState:tile.tag==self.chosenDifficulty?NSOnState:NSOffState]; [tile setNeedsDisplay:YES]; }
+    for(PFTileButton *tile in self.gameChoices) { [tile setAccessibilityLabel:[NSString stringWithFormat:@"%@. %@ %@",tile.title,tile.detail,tile.secondLine]]; [tile setState:tile.tag==self.chosenMode?NSOnState:NSOffState]; [tile setNeedsDisplay:YES]; }
+    for(PFTileButton *tile in self.difficultyChoices) { tile.detail=details[tile.tag]; [tile setToolTip:tile.detail]; [tile setAccessibilityLabel:[NSString stringWithFormat:@"%@. %@",tile.title,tile.detail]]; [tile setState:tile.tag==self.chosenDifficulty?NSOnState:NSOffState]; [tile setNeedsDisplay:YES]; }
     [self setNeedsDisplay:YES];
 }
 - (void)chooseMode:(NSButton *)sender { self.chosenMode=sender.tag; [self updateChoices]; }
@@ -284,25 +360,44 @@ void PFDrawCelebrationCard(NSInteger rank,NSInteger suit,NSRect rect,NSImage *ba
     for(NSButton *button in self.difficultyChoices) [button setHidden:!visible];
     [self.startButton setHidden:!visible]; [self.resumeButton setHidden:!visible];
 }
+- (void)layoutToolbarCompact:(BOOL)compact {
+    CGFloat w=self.bounds.size.width,pad=w<900?24:36,x=w-pad;
+    NSArray *buttons=@[self.dealButton,self.helpButton,self.hintButton,self.undoButton,self.extrasButton];
+    NSArray *widths=w<1000?@[@120,@84,@110,@80,@76]:@[@132,@86,@122,@90,@86];
+    for(NSUInteger i=0;i<buttons.count;i++) {
+        CGFloat bw=[widths[i] doubleValue]; x-=bw;
+        [buttons[i] setFrame:NSMakeRect(x,compact?12:24,bw,40)]; x-=6;
+    }
+}
+- (void)drawBrandCompact:(BOOL)compact {
+    CGFloat w=self.bounds.size.width,pad=w<900?24:36,y=compact?14:26;
+    [PFVellum() setFill]; NSRectFill(NSMakeRect(0,0,w,compact?62:88));
+    PFMJDrawPortrait(NSMakeRect(pad,y,34,34),self.cardPhoto,1);
+    CGFloat available=self.choosingGame?w-2*pad-46:self.extrasButton.frame.origin.x-pad-54;
+    Text(w<1000&&!self.choosingGame?@"Fortel":@"Pasjans Fortel",NSMakeRect(pad+46,y-1,available,36),24,PFInk(),YES,NSTextAlignmentLeft);
+}
 - (void)drawChooser {
     [self pickerControls:YES];
     CGFloat width=self.bounds.size.width, height=self.bounds.size.height;
-    CGFloat contentWidth=MIN(980,width-64), left=(width-contentWidth)/2, titleY=54;
-    NSGradient *background=[[[NSGradient alloc] initWithStartingColor:C(.13,.32,.27,1) endingColor:C(.055,.20,.17,1)] autorelease]; [background drawInRect:self.bounds angle:90];
-    Suit(0,NSMakePoint(left+12,32),23,Gold());
-    Text(@"Pasjans Fortel",NSMakeRect(left+34,16,320,32),23,Cream(),YES,NSTextAlignmentLeft);
-    Text(@"Wybierz grę",NSMakeRect(left,titleY,contentWidth,36),30,Cream(),YES,NSTextAlignmentLeft);
-    Text(@"Dobra chwila. Karty i płytki z charakterem.",NSMakeRect(left,titleY+38,contentWidth,22),13,C(.74,.83,.74,1),NO,NSTextAlignmentLeft);
-    CGFloat gameY=126, gameHeight=MIN(116,MAX(72,(height-390)/2)), gap=12, gameWidth=(contentWidth-gap)/2;
+    CGFloat contentWidth=MIN(980,width-64), left=(width-contentWidth)/2;
+    [PFPaper() setFill]; NSRectFill(self.bounds); [self drawBrandCompact:YES];
+    Text(@"Karty, płytki i dobra chwila.",NSMakeRect(width-left-270,19,270,28),14,PFMuted(),NO,NSTextAlignmentRight);
+    CGFloat heroHeight=height>=700?132:92;
+    NSRect welcome=NSMakeRect(left,78,contentWidth,heroHeight);
+    PFRoundedPanel(welcome,24,PFNight(),nil);
+    Text(@"W co dziś gramy?",NSMakeRect(left+24,NSMidY(welcome)-36,contentWidth-180,42),32,PFNightInk(),YES,NSTextAlignmentLeft);
+    Text(@"Wybierz grę i poziom. Fortel dotrzyma Ci towarzystwa.",NSMakeRect(left+24,NSMidY(welcome)+7,contentWidth-180,24),15,PFHex(0xcfddc8),NO,NSTextAlignmentLeft);
+    PFMJDrawPortrait(NSMakeRect(width-left-heroHeight+2,90,heroHeight-24,heroHeight-24),self.cardPhoto,1);
+    CGFloat gameY=78+heroHeight+14,gameHeight=MIN(136,MAX(66,(height-414-(heroHeight-92))/2)),gap=12,gameWidth=(contentWidth-gap)/2;
     for(NSButton *button in self.gameChoices) [button setFrame:NSMakeRect(left+(button.tag%2)*(gameWidth+gap),gameY+(button.tag/2)*(gameHeight+gap),gameWidth,gameHeight)];
-    CGFloat levelY=gameY+2*gameHeight+gap+12, levelWidth=(contentWidth-2*gap)/3;
-    Text(@"POZIOM TRUDNOŚCI",NSMakeRect(left,levelY,contentWidth,20),10,C(.74,.83,.74,1),NO,NSTextAlignmentLeft);
-    for(NSButton *button in self.difficultyChoices) [button setFrame:NSMakeRect(left+button.tag*(levelWidth+gap),levelY+25,levelWidth,64)];
-    Text(@"Rozpoczęcie nowej gry zastąpi bieżące rozdanie.",NSMakeRect(left,height-112,contentWidth,22),12,C(.74,.83,.74,1),NO,NSTextAlignmentLeft);
-    Line(NSMakePoint(left,height-82),NSMakePoint(width-left,height-82),C(.8,.88,.76,.16),1);
-    [self.resumeButton setFrame:NSMakeRect(left,height-68,155,40)];
-    [self.startButton setFrame:NSMakeRect(width-left-174,height-68,174,40)];
-    self.extrasButton.frame=NSMakeRect(width/2-58,height-68,116,40);
+    CGFloat levelY=gameY+2*gameHeight+gap+12,levelWidth=(contentWidth-2*gap)/3;
+    Text(@"Poziom trudności",NSMakeRect(left,levelY,contentWidth,22),15,PFInk(),NO,NSTextAlignmentLeft);
+    for(NSButton *button in self.difficultyChoices) [button setFrame:NSMakeRect(left+button.tag*(levelWidth+gap),levelY+27,levelWidth,66)];
+    BOOL inProgress=[self.game.state[@"moves"] integerValue]>0 || [self.game.state[@"elapsed"] integerValue]>0;
+    Text(inProgress?@"Nowa gra zastąpi bieżące rozdanie. Możesz też do niego wrócić.":@"Bez pośpiechu. Postęp zapisuje się automatycznie.",NSMakeRect(left,height-94,contentWidth,23),13,PFMuted(),NO,NSTextAlignmentLeft);
+    [self.resumeButton setFrame:NSMakeRect(left,height-62,166,42)];
+    [self.startButton setFrame:NSMakeRect(width-left-188,height-62,188,42)];
+    self.extrasButton.frame=NSMakeRect(width/2-50,height-62,100,42);
 }
 - (void)drawRect:(NSRect)dirtyRect {
     if(self.choosingGame) { [self drawChooser]; return; }
@@ -312,43 +407,39 @@ void PFDrawCelebrationCard(NSInteger rank,NSInteger suit,NSRect rect,NSImage *ba
     PFBoardLayout layout=self.boardLayout;
     NSRect clockRect=NSMakeRect(width-layout.padding-292,layout.clockY-2,96,43);
     if(layout.cardWidth>0 && NSContainsRect(clockRect,dirtyRect)) {
-        NSGradient *background=[[[NSGradient alloc] initWithStartingColor:C(.13,.32,.27,1) endingColor:C(.055,.20,.17,1)] autorelease];
-        [background drawInRect:self.bounds angle:90];
-        Text([self timeText],NSMakeRect(width-layout.padding-292,layout.clockY,94,39),23,Cream(),YES,NSTextAlignmentLeft);
+        [PFPaper() setFill]; NSRectFill(clockRect);
+        Text([self timeText],NSMakeRect(width-layout.padding-292,layout.clockY,94,39),23,PFInk(),YES,NSTextAlignmentLeft);
         return;
     }
     [self layoutTable]; layout=self.boardLayout;
     CGFloat pad=layout.padding, left=layout.topLeft, step=self.cardWidth+layout.columnGap;
     BOOL freeCell=[self.game isFreeCell];
     NSInteger cellCount=[self.game.state[@"cells"] count];
-    NSGradient *gradient=[[[NSGradient alloc] initWithStartingColor:C(.13,.32,.27,1) endingColor:C(.055,.20,.17,1)] autorelease]; [gradient drawInRect:self.bounds angle:90];
-    NSColor *muted=C(.68,.78,.69,1);
+    PFDrawTableSurface(self.bounds,layout.stockY-20,layout.statusY-8);
+    NSColor *muted=PFMuted();
     if(NSIntersectsRect(dirtyRect,NSMakeRect(0,0,width,layout.stockY))) {
-        CGFloat brandY=layout.compact?8:21, lineY=layout.compact?62:91;
-        Suit(0,NSMakePoint(pad+16,layout.compact?31:45),layout.compact?26:30,Gold());
-        Text(@"Pasjans Fortel.",NSMakeRect(pad+44,brandY,300,42),layout.compact||width<900?28:34,Cream(),YES,NSTextAlignmentLeft);
-        if(!layout.compact) Text(@"D O B R A  C H W I L A .  D O B R E  K A R T Y .",NSMakeRect(pad+46,62,290,14),8,muted,NO,NSTextAlignmentLeft);
-        Line(NSMakePoint(pad,lineY),NSMakePoint(width-pad,lineY),C(.8,.88,.76,.16),1);
-        Text([@[@"POZIOM: ŁATWY",@"POZIOM: STANDARDOWY",@"POZIOM: TRUDNY"] objectAtIndex:self.game.state[@"difficulty"]?[self.game.state[@"difficulty"] integerValue]:1],NSMakeRect(pad,layout.compact?72:112,260,17),10,muted,NO,NSTextAlignmentLeft);
-        Text(freeCell?@"FreeCell — wolne komórki":@"Klasyczny pasjans",NSMakeRect(pad,layout.compact?91:133,300,layout.compact?26:31),layout.compact?20:23,Cream(),YES,NSTextAlignmentLeft);
+        [self drawBrandCompact:layout.compact];
+        Text([@[@"Poziom: łatwy",@"Poziom: standardowy",@"Poziom: trudny"] objectAtIndex:self.game.state[@"difficulty"]?[self.game.state[@"difficulty"] integerValue]:1],NSMakeRect(pad,layout.compact?69:111,290,19),13,muted,NO,NSTextAlignmentLeft);
+        Text(freeCell?@"FreeCell":@"Klasyczny pasjans",NSMakeRect(pad,layout.compact?89:132,300,30),24,PFInk(),YES,NSTextAlignmentLeft);
         NSInteger collected=0; for(NSArray *p in self.game.state[@"foundations"]) collected+=[p count];
         NSArray *labels=@[@"CZAS",@"RUCHY",@"ZEBRANE"], *values=@[[self timeText],[self.game.state[@"moves"] stringValue],[NSString stringWithFormat:@"%ld / 52",(long)collected]];
         for(NSInteger i=0;i<3;i++) {
             CGFloat x=width-pad-292+i*100;
-            Line(NSMakePoint(x-17,layout.clockY-15),NSMakePoint(x-17,layout.clockY+26),C(.8,.88,.76,.16),1);
-            Text(labels[i],NSMakeRect(x,layout.clockY-17,92,16),10,muted,NO,NSTextAlignmentLeft);
-            Text(values[i],NSMakeRect(x,layout.clockY,94,39),23,Cream(),YES,NSTextAlignmentLeft);
+            Line(NSMakePoint(x-17,layout.clockY-15),NSMakePoint(x-17,layout.clockY+26),PFLine(),1);
+            Text(labels[i],NSMakeRect(x,layout.clockY-17,92,16),12,muted,NO,NSTextAlignmentLeft);
+            Text(values[i],NSMakeRect(x,layout.clockY,94,39),23,PFInk(),YES,NSTextAlignmentLeft);
         }
     }
-    CGFloat labelY=layout.stockY-22;
+    CGFloat labelY=layout.stockY-19;
+    NSColor *boardMuted=PFNightMuted();
     if(freeCell) {
         NSInteger empty=0; for(NSArray *cell in self.game.state[@"cells"]) if(![cell count]) empty++;
-        Text([NSString stringWithFormat:@"WOLNE KOMÓRKI · %ld / %ld",(long)empty,(long)cellCount],NSMakeRect(left,labelY,(cellCount-1)*step+self.cardWidth,17),10,muted,NO,NSTextAlignmentCenter);
+        Text([NSString stringWithFormat:@"WOLNE KOMÓRKI · %ld / %ld",(long)empty,(long)cellCount],NSMakeRect(left,labelY,(cellCount-1)*step+self.cardWidth,17),12,boardMuted,NO,NSTextAlignmentCenter);
     } else {
-        Text([NSString stringWithFormat:@"TALIA · %lu",(unsigned long)[self.game.state[@"stock"] count]],NSMakeRect(left,labelY,self.cardWidth,17),10,muted,NO,NSTextAlignmentCenter);
-        Text(@"ODKRYTE",NSMakeRect(left+step,labelY,self.cardWidth,17),10,muted,NO,NSTextAlignmentCenter);
+        Text([NSString stringWithFormat:@"TALIA · %lu",(unsigned long)[self.game.state[@"stock"] count]],NSMakeRect(left,labelY,self.cardWidth,17),12,boardMuted,NO,NSTextAlignmentCenter);
+        Text(@"ODKRYTE",NSMakeRect(left+step,labelY,self.cardWidth,17),12,boardMuted,NO,NSTextAlignmentCenter);
     }
-    Text(@"OD ASA DO KRÓLA",NSMakeRect(left+(freeCell?MAX(4,cellCount):3)*step,labelY,3*step+self.cardWidth,17),10,muted,NO,NSTextAlignmentCenter);
+    Text(@"OD ASA DO KRÓLA",NSMakeRect(left+(freeCell?MAX(4,cellCount):3)*step,labelY,3*step+self.cardWidth,17),12,boardMuted,NO,NSTextAlignmentCenter);
     for(NSDictionary *hit in self.hits) {
         NSRect rect=[hit[@"frame"] rectValue]; if(!NSIntersectsRect(NSInsetRect(rect,-5,-5),dirtyRect)) continue;
         NSDictionary *ref=hit[@"ref"], *card=hit[@"card"];
@@ -356,23 +447,23 @@ void PFDrawCelebrationCard(NSInteger rank,NSInteger suit,NSRect rect,NSImage *ba
         BOOL hinted=[self matches:ref other:self.hintMove[@"source"] sequence:NO] || (self.hintMove && [ref[@"kind"] isEqual:self.hintMove[@"destination"][@"kind"]] && [ref[@"pile"] isEqual:self.hintMove[@"destination"][@"pile"]]);
         if(card) { DrawCard(card,rect,selected||hinted,self.dragging && [self matches:ref other:self.pressed[@"ref"] sequence:YES]?.25:1,self.cardBack,self.cardPhoto); }
         else {
-            NSBezierPath *slot=[NSBezierPath bezierPathWithRoundedRect:rect xRadius:6 yRadius:6]; [C(0,0,0,.025) setFill]; [slot fill]; [(hinted?Gold():C(.75,.84,.73,.25)) setStroke]; [slot setLineWidth:hinted?3:1];
+            NSBezierPath *slot=[NSBezierPath bezierPathWithRoundedRect:rect xRadius:6 yRadius:6]; [PFHex(0x1c4032) setFill]; [slot fill]; [(hinted?Gold():PFHex(0x466b52)) setStroke]; [slot setLineWidth:hinted?3:1];
             if([ref[@"kind"] isEqualToString:@"tableau"] || [ref[@"kind"] isEqual:@"cell"]) { CGFloat dash[]={4,4}; [slot setLineDash:dash count:2 phase:0]; } [slot stroke];
-            if([ref[@"kind"] isEqualToString:@"foundation"]) Suit([ref[@"pile"] integerValue],NSMakePoint(NSMidX(rect),NSMidY(rect)),38,C(.8,.88,.76,.2));
-            if([ref[@"kind"] isEqualToString:@"tableau"]) Text(freeCell?@"◇":@"K",NSMakeRect(rect.origin.x,NSMidY(rect)-18,rect.size.width,40),28,C(.8,.88,.76,.18),YES,NSTextAlignmentCenter);
-            if([ref[@"kind"] isEqual:@"cell"]) Text(@"1 karta",NSMakeRect(rect.origin.x,NSMidY(rect)-12,rect.size.width,24),11,C(.8,.88,.76,.35),NO,NSTextAlignmentCenter);
-            if([ref[@"kind"] isEqualToString:@"stock"] && [self.game.state[@"waste"] count]) { Text(@"↻",NSMakeRect(rect.origin.x,NSMidY(rect)-32,rect.size.width,40),35,muted,NO,NSTextAlignmentCenter); Text(@"PRZEŁÓŻ",NSMakeRect(rect.origin.x,NSMidY(rect)+13,rect.size.width,18),10,muted,NO,NSTextAlignmentCenter); }
+            if([ref[@"kind"] isEqualToString:@"foundation"]) Suit([ref[@"pile"] integerValue],NSMakePoint(NSMidX(rect),NSMidY(rect)),38,PFHex(0x819e83));
+            if([ref[@"kind"] isEqualToString:@"tableau"]) Text(freeCell?@"◇":@"K",NSMakeRect(rect.origin.x,NSMidY(rect)-18,rect.size.width,40),28,PFHex(0x819e83),YES,NSTextAlignmentCenter);
+            if([ref[@"kind"] isEqual:@"cell"]) Text(@"1 karta",NSMakeRect(rect.origin.x,NSMidY(rect)-12,rect.size.width,24),11,PFNightMuted(),NO,NSTextAlignmentCenter);
+            if([ref[@"kind"] isEqualToString:@"stock"] && [self.game.state[@"waste"] count]) { Text(@"↻",NSMakeRect(rect.origin.x,NSMidY(rect)-32,rect.size.width,40),35,boardMuted,NO,NSTextAlignmentCenter); Text(@"PRZEŁÓŻ",NSMakeRect(rect.origin.x,NSMidY(rect)+13,rect.size.width,18),12,boardMuted,NO,NSTextAlignmentCenter); }
         }
     }
     if(self.dragging) {
         CGFloat dx=self.dragPoint.x-self.dragStart.x,dy=self.dragPoint.y-self.dragStart.y;
         for(NSDictionary *hit in self.hits) if(hit[@"card"] && [self matches:hit[@"ref"] other:self.pressed[@"ref"] sequence:YES]) { NSRect rect=[hit[@"frame"] rectValue]; rect.origin.x+=dx; rect.origin.y+=dy; DrawCard(hit[@"card"],rect,YES,.95,self.cardBack,self.cardPhoto); }
     }
-    if(self.finishButton.hidden) Text(self.status,NSMakeRect(pad,layout.statusY,width-2*pad,26),14,C(.77,.83,.73,1),NO,NSTextAlignmentCenter);
+    if(self.finishButton.hidden) Text(self.status,NSMakeRect(pad,layout.statusY,width-2*pad,26),14,PFInk(),NO,NSTextAlignmentCenter);
     CGFloat footer=layout.footerY;
-    Line(NSMakePoint(pad,footer),NSMakePoint(width-pad,footer),C(.8,.88,.76,.16),1);
+    Line(NSMakePoint(pad,footer),NSMakePoint(width-pad,footer),PFLine(),1);
     CGFloat footerWidth=(width-2*pad)/2;
-    Text(freeCell?[NSString stringWithFormat:@"WOLNE KOMÓRKI: %ld   /   8 KOLUMN",(long)cellCount]:[self.game.state[@"draw"] integerValue]==3?@"PO TRZY KARTY   /   DOWOLNA LICZBA PRZEŁOŻEŃ":@"PO JEDNEJ KARCIE   /   DOWOLNA LICZBA PRZEŁOŻEŃ",NSMakeRect(pad,footer+5,footerWidth,17),9,muted,NO,NSTextAlignmentLeft);
+    Text(freeCell?[NSString stringWithFormat:@"%ld wolne komórki · 8 kolumn",(long)cellCount]:[self.game.state[@"draw"] integerValue]==3?@"Dobieranie po trzy · Przekładaj talię bez limitu":@"Dobieranie po jednej · Przekładaj talię bez limitu",NSMakeRect(pad,footer+5,footerWidth,17),12,muted,NO,NSTextAlignmentLeft);
     Text(@"Kliknij kartę i miejsce docelowe lub przeciągnij.",NSMakeRect(width-pad-footerWidth,footer+4,footerWidth,20),12,muted,NO,NSTextAlignmentRight);
 }
 - (NSDictionary *)hitAt:(NSPoint)point {
@@ -410,7 +501,7 @@ void PFDrawCelebrationCard(NSInteger rank,NSInteger suit,NSRect rect,NSImage *ba
     if(!self.pressed || self.finishTimer || self.dialogOpen) return;
     NSPoint point=[self convertPoint:event.locationInWindow fromView:nil]; NSDictionary *target=[self hitAt:point], *ref=self.pressed[@"ref"];
     if([self.game gameKind]>=2) { if([self matches:ref other:target[@"ref"] sequence:NO]) [self mahjongClick:target doubleClick:event.clickCount>=2];self.pressed=nil;return; }
-    if(self.dragging) { self.dragging=NO; if(![self move:ref to:target[@"ref"]]) { self.status=[self.game isFreeCell]?@"Układaj naprzemiennie. Dłuższy ciąg wymaga wolnych komórek lub kolumn.":@"Układaj malejąco, na przemian czerwone i czarne."; [self setNeedsDisplay:YES]; } self.pressed=nil; return; }
+    if(self.dragging) { self.dragging=NO; if(![self move:ref to:target[@"ref"]]) { self.status=[self.game isFreeCell]?@"Układaj naprzemiennie. Dłuższy ciąg wymaga wolnych komórek lub kolumn.":@"Układaj malejąco, na przemian czerwone i zielone."; [self setNeedsDisplay:YES]; } self.pressed=nil; return; }
     if(!target || ![self matches:ref other:target[@"ref"] sequence:NO]) { self.pressed=nil; return; }
     if([ref[@"kind"] isEqualToString:@"stock"]) { [self drawStock]; self.pressed=nil; return; }
     NSDictionary *card=self.pressed[@"card"];
@@ -470,11 +561,11 @@ void PFDrawCelebrationCard(NSInteger rank,NSInteger suit,NSRect rect,NSImage *ba
     }
     if([self.game isFreeCell]) {
         [alert setMessageText:@"FreeCell — jak grać"];
-        [alert setInformativeText:@"Zbieraj kolory po prawej od asa do króla. Wszystkie karty są odkryte w ośmiu kolumnach.\n\nUkładaj malejąco, na przemian czerwone i czarne. Pustą kolumnę może rozpocząć dowolna karta. Każda wolna komórka mieści jedną kartę.\n\nPoziomy: Łatwy — 6 komórek, Standardowy — 4, Trudny — 2. Dłuższy ciąg wymaga wolnych komórek lub pustych kolumn pomocniczych.\n\nKliknij kartę i cel lub przeciągnij. Dwukrotne kliknięcie zbiera kartę na stos końcowy.\n\nA — as, J — walet, Q — dama, K — król.\nH — podpowiedź, U lub ⌘Z — cofnij, Esc — anuluj.\n\nWybierz grę pozwala zmienić pasjans i poziom. Postęp zapisuje się automatycznie."];
+        [alert setInformativeText:@"Zbieraj kolory po prawej od asa do króla. Wszystkie karty są odkryte w ośmiu kolumnach.\n\nUkładaj malejąco, na przemian czerwone i zielone. Pustą kolumnę może rozpocząć dowolna karta. Każda wolna komórka mieści jedną kartę.\n\nPoziomy: Łatwy — 6 komórek, Standardowy — 4, Trudny — 2. Dłuższy ciąg wymaga wolnych komórek lub pustych kolumn pomocniczych.\n\nKliknij kartę i cel lub przeciągnij. Dwukrotne kliknięcie zbiera kartę na stos końcowy.\n\nA — as, J — walet, Q — dama, K — król.\nH — podpowiedź, U lub ⌘Z — cofnij, Esc — anuluj.\n\nWybierz grę pozwala zmienić pasjans i poziom. Postęp zapisuje się automatycznie."];
         [alert addButtonWithTitle:@"Zagrajmy"];[alert addButtonWithTitle:@"Przywróć Wi-Fi"];
         if([self runAlert:alert]==NSAlertSecondButtonReturn) [self routerRecovery:nil];return;
     }
-    [alert setInformativeText:@"Zbierz cztery kolory na górnych stosach, od asa do króla.\n\nW siedmiu kolumnach układaj karty malejąco, na przemian czerwone i czarne. Na przykład czerwona 6 pasuje na czarną 7. Pustą kolumnę zaczynaj królem.\n\nKliknij kartę i miejsce docelowe lub przeciągnij kartę albo cały ciąg. Dwukrotne kliknięcie przenosi kartę na stos końcowy, jeśli to możliwe. Klikaj talię, by dobierać karty. Gdy się skończy, przełóż ją.\n\nPoziomy: Łatwy ma mniej zakrytych kart. Standardowy to klasyczne rozdanie po jednej karcie. Trudny: dobieranie po trzy.\n\nA — as, J — walet, Q — dama, K — król.\nD — dobierz, H — podpowiedź, U lub ⌘Z — cofnij. Esc — anuluj wybór.\n\nGra zapisuje się automatycznie. Cofanie pamięta ostatnie 100 ruchów. Nie każde rozdanie można wygrać."]; [alert addButtonWithTitle:@"Zagrajmy"];[alert addButtonWithTitle:@"Przywróć Wi-Fi"];
+    [alert setInformativeText:@"Zbierz cztery kolory na górnych stosach, od asa do króla.\n\nW siedmiu kolumnach układaj karty malejąco, na przemian czerwone i zielone. Na przykład czerwona 6 pasuje na zieloną 7. Pustą kolumnę zaczynaj królem.\n\nKliknij kartę i miejsce docelowe lub przeciągnij kartę albo cały ciąg. Dwukrotne kliknięcie przenosi kartę na stos końcowy, jeśli to możliwe. Klikaj talię, by dobierać karty. Gdy się skończy, przełóż ją.\n\nPoziomy: Łatwy ma mniej zakrytych kart. Standardowy to klasyczne rozdanie po jednej karcie. Trudny: dobieranie po trzy.\n\nA — as, J — walet, Q — dama, K — król.\nD — dobierz, H — podpowiedź, U lub ⌘Z — cofnij. Esc — anuluj wybór.\n\nGra zapisuje się automatycznie. Cofanie pamięta ostatnie 100 ruchów. Nie każde rozdanie można wygrać."]; [alert addButtonWithTitle:@"Zagrajmy"];[alert addButtonWithTitle:@"Przywróć Wi-Fi"];
     if([self runAlert:alert]==NSAlertSecondButtonReturn) [self routerRecovery:nil];
 }
 - (void)showWin {

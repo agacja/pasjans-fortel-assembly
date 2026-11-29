@@ -1,6 +1,7 @@
 #import <Cocoa/Cocoa.h>
 #import "Game.h"
 #import "Layout.h"
+#import "Theme.h"
 @interface PFExtraButton : NSButton
 @end
 @interface PFTableView : NSView
@@ -60,6 +61,8 @@
 - (NSInteger)runAlert:(NSAlert *)alert;
 - (void)refresh:(NSString *)message;
 - (void)addHit:(NSDictionary *)ref frame:(NSRect)frame card:(NSDictionary *)card;
+- (void)layoutToolbarCompact:(BOOL)compact;
+- (void)drawBrandCompact:(BOOL)compact;
 @end
 @interface PFTableView (MahjongView)
 - (void)layoutMahjong;

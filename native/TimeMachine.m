@@ -4,7 +4,7 @@
 
 @implementation PFExtraButton
 - (void)drawRect:(NSRect)dirty {
-    NSColor *fill=self.enabled?[NSColor colorWithCalibratedRed:.94 green:.86 blue:.66 alpha:1]:[NSColor colorWithCalibratedRed:.30 green:.40 blue:.34 alpha:1];
+    NSColor *fill=self.enabled?PFAccent():PFHex(0x2d5742);
     [fill setFill];[[NSBezierPath bezierPathWithRoundedRect:NSInsetRect(self.bounds,1,1) xRadius:6 yRadius:6] fill];
     NSDictionary *style=@{NSFontAttributeName:[NSFont boldSystemFontOfSize:12],NSForegroundColorAttributeName:self.enabled?[NSColor colorWithCalibratedWhite:.12 alpha:1]:[NSColor colorWithCalibratedWhite:.75 alpha:1]};
     NSSize size=[self.title sizeWithAttributes:style];[self.title drawAtPoint:NSMakePoint((self.bounds.size.width-size.width)/2,(self.bounds.size.height-size.height)/2) withAttributes:style];
@@ -58,8 +58,8 @@
 - (void)setFrameSize:(NSSize)size { [super setFrameSize:size];self.preview.frame=self.bounds;[self setNeedsDisplay:YES]; }
 - (void)drawRect:(NSRect)dirty {
     self.preview.frame=self.bounds;[self.preview drawRect:dirty];CGFloat w=self.bounds.size.width,h=self.bounds.size.height;
-    [[NSColor colorWithCalibratedRed:.04 green:.18 blue:.15 alpha:1] setFill];NSRectFill(NSMakeRect(0,0,w,64));NSRectFill(NSMakeRect(0,h-69,w,69));
-    NSDictionary *title=@{NSFontAttributeName:[NSFont fontWithName:@"Georgia-Bold" size:20],NSForegroundColorAttributeName:[NSColor colorWithCalibratedRed:.9 green:.79 blue:.55 alpha:1]};
+    [PFNight() setFill];NSRectFill(NSMakeRect(0,0,w,64));NSRectFill(NSMakeRect(0,h-69,w,69));
+    NSDictionary *title=@{NSFontAttributeName:[NSFont fontWithName:@"Georgia-Bold" size:20],NSForegroundColorAttributeName:PFAccent()};
     [@"Wehikuł czasu Fortela" drawAtPoint:NSMakePoint(20,10) withAttributes:title];
     NSUInteger count=self.owner.game.history.count,bytes=[(PFHistory *)self.owner.game.history storageBytes];
     NSString *text=[NSString stringWithFormat:@"Pozycja %lu / %lu · ruch %@ · historia %.1f KiB",(unsigned long)self.index,(unsigned long)count,self.preview.game.state[@"moves"],bytes/1024.0];

@@ -1,4 +1,5 @@
 #import "MahjongDraw.h"
+#import "Theme.h"
 #include <math.h>
 static NSColor *Ink(CGFloat r,CGFloat g,CGFloat b) { return [NSColor colorWithCalibratedRed:r green:g blue:b alpha:1]; }
 static void Glyph(NSString *s, NSRect box, CGFloat size, NSColor *ink, BOOL eastAsian) {
@@ -17,11 +18,11 @@ void PFMJDrawPortrait(NSRect box, NSImage *photo, CGFloat opacity) {
 void PFMJDrawTile(NSInteger type, NSRect rect, BOOL selected, BOOL available, NSImage *photo) {
     [NSGraphicsContext saveGraphicsState]; NSAffineTransform *t=[NSAffineTransform transform]; [t translateXBy:rect.origin.x yBy:rect.origin.y]; [t scaleXBy:rect.size.width/72 yBy:rect.size.height/100];[t concat];
     NSRect face=NSMakeRect(0,0,72,100),side=NSMakeRect(2,4,72,100);
-    NSBezierPath *edge=[NSBezierPath bezierPathWithRoundedRect:side xRadius:5 yRadius:5];[Ink(.58,.48,.31) setFill];[edge fill];
-    NSBezierPath *p=[NSBezierPath bezierPathWithRoundedRect:face xRadius:5 yRadius:5];[Ink(.98,.96,.89) setFill];[p fill];[Ink(.78,.67,.47) setStroke];[p setLineWidth:.8];[p stroke];
+    NSBezierPath *edge=[NSBezierPath bezierPathWithRoundedRect:side xRadius:5 yRadius:5];[PFCardGreen() setFill];[edge fill];
+    NSBezierPath *p=[NSBezierPath bezierPathWithRoundedRect:face xRadius:5 yRadius:5];[PFCardPaper() setFill];[p fill];[Ink(.78,.67,.47) setStroke];[p setLineWidth:.8];[p stroke];
     NSColor *red=Ink(.60,.18,.23), *green=Ink(.13,.36,.27), *blue=Ink(.16,.28,.40),*gold=Ink(.70,.53,.30);
     if(type<0) {
-        [green setFill]; [[NSBezierPath bezierPathWithRoundedRect:NSInsetRect(face,4,4) xRadius:3 yRadius:3] fill];
+        [PFHex(0x2d5742) setFill]; [[NSBezierPath bezierPathWithRoundedRect:NSInsetRect(face,4,4) xRadius:3 yRadius:3] fill];
         [gold setStroke]; NSBezierPath *border=[NSBezierPath bezierPathWithRoundedRect:NSInsetRect(face,9,9) xRadius:2 yRadius:2]; [border setLineWidth:1];[border stroke]; Glyph(@"✦",NSInsetRect(face,12,12),29,gold,NO);
     } else if(type<27) {
         NSInteger rank=type%9+1,family=type/9;NSColor *color=family==0?blue:family==1?green:red;
@@ -55,7 +56,7 @@ void PFMJDrawTile(NSInteger type, NSRect rect, BOOL selected, BOOL available, NS
         PFMJDrawPortrait(NSMakeRect(10,12,52,66),photo,1);Glyph(@"FORTEL",NSMakeRect(2,80,68,15),10,gold,NO);
     }
     if(!available && type>=0) { [[NSColor colorWithCalibratedWhite:0 alpha:.12] setFill];[p fill]; }
-    if(selected) { [Ink(.89,.67,.28) setStroke];[p setLineWidth:3.5];[p stroke]; }
+    if(selected) { [PFAccent() setStroke];[p setLineWidth:3.5];[p stroke]; }
     [NSGraphicsContext restoreGraphicsState];
 }
 NSArray *PFMJSoloFrames(NSSize size, NSArray *tiles) {
