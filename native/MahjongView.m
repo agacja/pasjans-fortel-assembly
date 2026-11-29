@@ -29,9 +29,9 @@ static NSString *Clock(NSDictionary *s) { NSInteger t=[s[@"elapsed"] integerValu
     CGFloat w=self.bounds.size.width,h=self.bounds.size.height,pad=w<900?24:36;
     PFBoardLayout layout={0};layout.compact=YES;layout.padding=pad;layout.stockY=142;layout.clockY=80;layout.statusY=h-54;layout.footerY=h-25;self.boardLayout=layout;
     CGFloat buttonWidth=w<900?91:112,newX=w-pad-110;
-    self.dealButton.frame=NSMakeRect(newX,13,110,36);self.helpButton.frame=NSMakeRect(newX-43,13,30,36);
-    self.hintButton.frame=NSMakeRect(newX-43-buttonWidth,13,buttonWidth,36);self.undoButton.frame=NSMakeRect(newX-43-buttonWidth-90,13,85,36);
-    self.extrasButton.frame=NSMakeRect(self.undoButton.frame.origin.x-88,13,82,36);
+    self.dealButton.frame=NSMakeRect(newX,12,110,38);self.helpButton.frame=NSMakeRect(newX-43,12,30,38);
+    self.hintButton.frame=NSMakeRect(newX-43-buttonWidth,12,buttonWidth,38);self.undoButton.frame=NSMakeRect(newX-43-buttonWidth-90,12,85,38);
+    self.extrasButton.frame=NSMakeRect(self.undoButton.frame.origin.x-88,12,82,38);
     self.undoButton.enabled=self.game.history.count>0;self.hintButton.enabled=![self.game finished] && (![self.game isMahjongTable] || !PFMJNeedsComputer(self.game.state));self.dealButton.enabled=YES;
     self.finishButton.title=@"Potasuj płytki";self.finishButton.frame=NSMakeRect(w-pad-140,h-55,140,28);self.finishButton.hidden=![self.game isMahjongSolo] || [self.game finished];
     for(NSButton *button in self.mahjongButtons) button.hidden=YES;

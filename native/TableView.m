@@ -162,7 +162,9 @@ void PFDrawCelebrationCard(NSInteger rank,NSInteger suit,NSRect rect,NSImage *ba
 @end
 @implementation PFButton
 - (void)drawRect:(NSRect)rect {
-    NSRect box=NSInsetRect([self bounds],1,1); NSBezierPath *path=[NSBezierPath bezierPathWithRoundedRect:box xRadius:5 yRadius:5];
+    // Astro Button: 12-point filled corners, 10-point text-button corners.
+    NSRect box=NSInsetRect([self bounds],1,1); CGFloat radius=self.primary?12:10;
+    NSBezierPath *path=[NSBezierPath bezierPathWithRoundedRect:box xRadius:radius yRadius:radius];
     if(self.primary) { [(self.highlighted?C(.98,.91,.75,1):C(.92,.84,.65,1)) setFill]; [path fill]; }
     else if(self.highlighted) { [C(1,1,1,.08) setFill]; [path fill]; }
     NSColor *color=self.primary?C(.09,.24,.19,1):C(.88,.92,.85,self.enabled?1:.35);
@@ -183,7 +185,8 @@ void PFDrawCelebrationCard(NSInteger rank,NSInteger suit,NSRect rect,NSImage *ba
 - (void)drawRect:(NSRect)dirtyRect {
     BOOL selected=self.state==NSOnState;
     NSRect box=NSInsetRect(self.bounds,2,2);
-    NSBezierPath *outline=[NSBezierPath bezierPathWithRoundedRect:box xRadius:12 yRadius:12];
+    CGFloat radius=self.artwork?12:10;
+    NSBezierPath *outline=[NSBezierPath bezierPathWithRoundedRect:box xRadius:radius yRadius:radius];
     [(selected?C(.30,.44,.34,1):C(.12,.29,.25,1)) setFill]; [outline fill];
     [(selected?Gold():C(.65,.77,.66,.35)) setStroke]; [outline setLineWidth:selected?2:1]; [outline stroke];
     if(self.highlighted) { [C(1,1,1,.07) setFill]; [outline fill]; }
@@ -282,7 +285,8 @@ void PFDrawCelebrationCard(NSInteger rank,NSInteger suit,NSRect rect,NSImage *ba
     }
     self.tableBottom=bottom;
     CGFloat controlWidth=width<900?91:112, newX=width-layout.padding-110;
-    CGFloat controlY=layout.compact?13:25, controlHeight=layout.compact?36:40;
+    // Preserve control centres; visible heights match Astro small (36) / medium (44).
+    CGFloat controlY=layout.compact?12:22, controlHeight=layout.compact?38:46;
     [self.dealButton setFrame:NSMakeRect(newX,controlY,110,controlHeight)];
     [self.helpButton setFrame:NSMakeRect(newX-43,controlY,30,controlHeight)];
     [self.hintButton setFrame:NSMakeRect(newX-43-controlWidth,controlY,controlWidth,controlHeight)];
@@ -325,9 +329,9 @@ void PFDrawCelebrationCard(NSInteger rank,NSInteger suit,NSRect rect,NSImage *ba
     for(NSButton *button in self.difficultyChoices) [button setFrame:NSMakeRect(left+button.tag*(levelWidth+gap),levelY+25,levelWidth,64)];
     Text(@"Rozpoczęcie nowej gry zastąpi bieżące rozdanie.",NSMakeRect(left,height-112,contentWidth,22),12,C(.74,.83,.74,1),NO,NSTextAlignmentLeft);
     Line(NSMakePoint(left,height-82),NSMakePoint(width-left,height-82),C(.8,.88,.76,.16),1);
-    [self.resumeButton setFrame:NSMakeRect(left,height-68,155,40)];
-    [self.startButton setFrame:NSMakeRect(width-left-174,height-68,174,40)];
-    self.extrasButton.frame=NSMakeRect(width/2-58,height-68,116,40);
+    [self.resumeButton setFrame:NSMakeRect(left,height-71,155,46)];
+    [self.startButton setFrame:NSMakeRect(width-left-174,height-71,174,46)];
+    self.extrasButton.frame=NSMakeRect(width/2-58,height-71,116,46);
 }
 - (void)drawRect:(NSRect)dirtyRect {
     if(self.choosingGame) { [self drawChooser]; return; }

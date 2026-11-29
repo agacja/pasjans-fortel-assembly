@@ -12,12 +12,16 @@ static void Empty(PFGame *game) {
 }
 // Partial position for exhaustive transfer-capacity checks. Source is column 0,
 // destination is column 1; the remaining columns provide temporary workspaces.
-static void TransferPosition(PFGame *game, NSInteger cells, NSInteger spaces, BOOL emptyDestination, NSInteger length) {
-    Empty(game);
-    for(NSInteger i=cells;i<4;i++) [game.state[@"cells"][i] addObject:Card(13,3)];
+static void TransferPositionAtDifficulty(PFGame *game, NSInteger difficulty, NSInteger cells, NSInteger spaces, BOOL emptyDestination, NSInteger length) {
+    [game newFreeCellDifficulty:difficulty];
+    for(NSMutableArray *pile in game.state[@"tableau"]) [pile removeAllObjects];
+    for(NSInteger i=cells;i<(NSInteger)[game.state[@"cells"] count];i++) [game.state[@"cells"][i] addObject:Card(13,3)];
     for(NSInteger i=0;i<length;i++) [game.state[@"tableau"][0] addObject:Card(12-i,i%2?0:1)];
     if(!emptyDestination) [game.state[@"tableau"][1] addObject:Card(13,0)];
     for(NSInteger i=2+spaces;i<8;i++) [game.state[@"tableau"][i] addObject:Card(13,3)];
+}
+static void TransferPosition(PFGame *game, NSInteger cells, NSInteger spaces, BOOL emptyDestination, NSInteger length) {
+    TransferPositionAtDifficulty(game,1,cells,spaces,emptyDestination,length);
 }
 int main(void) {
     @autoreleasepool {
@@ -69,16 +73,21 @@ int main(void) {
         CHECK(![game canMove:PFRef(@"tableau",8,0) to:PFRef(@"cell",0,-1)]);
         CHECK(![game canMove:PFRef(@"tableau",3,-1) to:PFRef(@"cell",0,-1)]);
 
+        // Exercise the 2-, 4- and 6-cell variants, occupied and empty destinations.
         // Destination-empty exclusion is tested separately from empty auxiliaries.
-        for(NSInteger cells=0;cells<=4;cells++) for(NSInteger spaces=0;spaces<=6;spaces++)
+        for(NSInteger difficulty=0;difficulty<3;difficulty++)
+        for(NSInteger cells=0;cells<=6-2*difficulty;cells++) for(NSInteger spaces=0;spaces<=6;spaces++)
             for(NSInteger empty=0;empty<=1;empty++) for(NSInteger length=1;length<=12;length++) {
                 @autoreleasepool {
-                    TransferPosition(game,cells,spaces,empty,length);
+                    TransferPositionAtDifficulty(game,difficulty,cells,spaces,empty,length);
                     NSUInteger capacity=MIN(52,(cells+1)*(1<<spaces));
                     NSDictionary *from=PFRef(@"tableau",0,0), *to=PFRef(@"tableau",1,-1);
                     CHECK([game sequenceCapacityTo:to]==capacity);
                     CHECK([game canMove:from to:to]==(length<=(NSInteger)capacity));
-                    if(length<=(NSInteger)capacity) {
+                    if(length>(NSInteger)capacity) {
+                        NSDictionary *before=[PFGame snapshotOfState:game.state];
+                        CHECK(![game move:from to:to]); CHECK([game.state isEqual:before]);
+                    } else {
                         [game remember]; NSDictionary *before=[PFGame snapshotOfState:game.state];
                         CHECK([game move:from to:to]); CHECK([game.state[@"tableau"][0] count]==0);
                         CHECK([game.state[@"tableau"][1] count]==(NSUInteger)(length+(empty?0:1)));

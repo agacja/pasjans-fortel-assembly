@@ -5,7 +5,7 @@
 @implementation PFExtraButton
 - (void)drawRect:(NSRect)dirty {
     NSColor *fill=self.enabled?[NSColor colorWithCalibratedRed:.94 green:.86 blue:.66 alpha:1]:[NSColor colorWithCalibratedRed:.30 green:.40 blue:.34 alpha:1];
-    [fill setFill];[[NSBezierPath bezierPathWithRoundedRect:NSInsetRect(self.bounds,1,1) xRadius:6 yRadius:6] fill];
+    [fill setFill];[[NSBezierPath bezierPathWithRoundedRect:NSInsetRect(self.bounds,1,1) xRadius:12 yRadius:12] fill];
     NSDictionary *style=@{NSFontAttributeName:[NSFont boldSystemFontOfSize:12],NSForegroundColorAttributeName:self.enabled?[NSColor colorWithCalibratedWhite:.12 alpha:1]:[NSColor colorWithCalibratedWhite:.75 alpha:1]};
     NSSize size=[self.title sizeWithAttributes:style];[self.title drawAtPoint:NSMakePoint((self.bounds.size.width-size.width)/2,(self.bounds.size.height-size.height)/2) withAttributes:style];
 }
