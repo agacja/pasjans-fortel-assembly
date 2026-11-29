@@ -5,7 +5,7 @@ int main(int argc, const char *argv[]) {
         NSImage *image = [[NSImage alloc] initWithSize:NSMakeSize(1024,1024)];
         [image lockFocus];
         NSBezierPath *base = [NSBezierPath bezierPathWithRoundedRect:NSMakeRect(42,42,940,940) xRadius:205 yRadius:205];
-        NSGradient *gradient = [[NSGradient alloc] initWithStartingColor:PFNight() endingColor:PFHex(0x3a2ca6)];
+        NSGradient *gradient = [[NSGradient alloc] initWithStartingColor:PFNight() endingColor:PFHex(0x245c3e)];
         [gradient drawInBezierPath:base angle:75];
         [[NSColor colorWithCalibratedRed:.74 green:.62 blue:.39 alpha:.6] setStroke];
         NSBezierPath *border = [NSBezierPath bezierPathWithRoundedRect:NSMakeRect(72,72,880,880) xRadius:180 yRadius:180];

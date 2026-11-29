@@ -6,9 +6,11 @@ The app is native Objective-C/AppKit, works offline and has a Polish interface. 
 
 ## Interface
 
-The native interface takes its lavender surfaces, violet selections, dark playing table and serif headings from [Astro’s design system](https://github.com/agacja/Astro/tree/main/astro-charts/src/redesign). Fortel’s original photo and deck artwork are preserved. The chooser has explicit selection marks, readable difficulty descriptions, keyboard focus outlines, and labelled help and hint controls. No web runtime or internet connection is needed.
+The native interface keeps the rounded panels, serif headings, clear controls and layout inspired by [Astro’s design system](https://github.com/agacja/Astro/tree/main/astro-charts/src/redesign), with Fortel’s own sage and forest-green palette. The chooser has explicit selection marks, readable difficulty descriptions, keyboard focus outlines, and labelled help and hint controls.
 
-Preview: [game chooser](docs/chooser.png) · [playing table](docs/table.png).
+The antique-style deck has green engraved backs, fine gold ornament, parchment faces with green borders, and crowned serif monograms. Fortel’s original photograph is preserved in the oval medallion. Burgundy hearts/diamonds and green spades/clubs keep alternating suits distinct; the rules and saves are unchanged. The card artwork is drawn natively at each size, including the desktop animation sprites. No web runtime or internet connection is needed.
+
+Preview: [game chooser](docs/chooser.png) · [playing table](docs/table.png) · [card designs](docs/deck.png).
 
 ## Fortel's tricks
 

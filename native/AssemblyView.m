@@ -88,7 +88,7 @@ static void AText(NSString *text,NSRect box,CGFloat size,BOOL mono) {
     [[NSColor colorWithCalibratedRed:.97 green:.94 blue:.85 alpha:1] setFill];[frame fill];shadow.shadowColor=[NSColor clearColor];[shadow set];
     [AGold() setStroke];[frame setLineWidth:2];[frame stroke];
     [NSGraphicsContext saveGraphicsState];NSBezierPath *outline=[NSBezierPath bezierPathWithRoundedRect:photo xRadius:13 yRadius:13];[outline addClip];[self.pixels drawInRect:photo fromRect:NSZeroRect operation:NSCompositeSourceOver fraction:1 respectFlipped:YES hints:@{NSImageHintInterpolation:@(NSImageInterpolationNone)}];[NSGraphicsContext restoreGraphicsState];[AGold() setStroke];[outline setLineWidth:1];[outline stroke];
-    NSRect plaque=NSMakeRect(center.x-55,NSMaxY(photo)-8,110,28);NSBezierPath *badge=[NSBezierPath bezierPathWithRoundedRect:plaque xRadius:14 yRadius:14];[PFHex(0x261e45) setFill];[badge fill];[AGold() setStroke];[badge stroke];
+    NSRect plaque=NSMakeRect(center.x-55,NSMaxY(photo)-8,110,28);NSBezierPath *badge=[NSBezierPath bezierPathWithRoundedRect:plaque xRadius:14 yRadius:14];[PFHex(0x1c4032) setFill];[badge fill];[AGold() setStroke];[badge stroke];
     NSDictionary *type=@{NSFontAttributeName:[NSFont fontWithName:@"Georgia-Bold" size:13]?:[NSFont boldSystemFontOfSize:13],NSForegroundColorAttributeName:AGold()};NSSize text=[@"F O R T E L" sizeWithAttributes:type];[@"F O R T E L" drawAtPoint:NSMakePoint(NSMidX(plaque)-text.width/2,NSMidY(plaque)-text.height/2) withAttributes:type];
     [NSGraphicsContext restoreGraphicsState];
     AText(@"Sekret Fortela",NSMakeRect(28,52,w-56,34),26,NO);

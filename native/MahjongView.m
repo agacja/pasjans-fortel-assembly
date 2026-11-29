@@ -10,7 +10,7 @@ static void Label(NSString *s,NSRect box,CGFloat size,BOOL serif,NSColor *color)
 }
 static void Panel(NSRect box) {
     NSBezierPath *p=[NSBezierPath bezierPathWithRoundedRect:box xRadius:16 yRadius:16];
-    [PFHex(0x261e45) setFill];[p fill];[PFHex(0x3f3573) setStroke];[p stroke];
+    [PFHex(0x1c4032) setFill];[p fill];[PFHex(0x3f674d) setStroke];[p stroke];
 }
 static NSString *ActionTitle(NSDictionary *a) {
     NSString *kind=a[@"kind"];NSInteger t=[a[@"tile"] integerValue];
