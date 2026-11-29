@@ -31,6 +31,7 @@ plist = {
 (CONTENTS / 'PkgInfo').write_text('APPL????')
 shutil.copyfile(ROOT / 'assets/card-back.png', RESOURCES / 'card-back.png')
 shutil.copyfile(ROOT / 'assets/card-photo.png', RESOURCES / 'card-photo.png')
+shutil.copytree(ROOT / 'assets/beagle-deck', RESOURCES / 'beagle-deck', dirs_exist_ok=True)
 
 def run(*args):
     subprocess.run([str(a) for a in args], check=True)

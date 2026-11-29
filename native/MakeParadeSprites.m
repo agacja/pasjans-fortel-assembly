@@ -10,6 +10,7 @@ int main(int argc,const char *argv[]) {
         NSImage *back=[[NSImage alloc] initWithContentsOfFile:[assets stringByAppendingPathComponent:@"card-back.png"]];
         NSImage *photo=[[NSImage alloc] initWithContentsOfFile:[assets stringByAppendingPathComponent:@"card-photo.png"]];
         if(!back || !photo) return 3;
+        PFSetCardArtDirectory([assets stringByAppendingPathComponent:@"beagle-deck"]);
         for(NSInteger family=0;family<2;family++) for(NSInteger i=0;i<8;i++) {
             NSImage *image=[[NSImage alloc] initWithSize:NSMakeSize(120,168)];[image lockFocusFlipped:YES];
             if(family==0) PFDrawCelebrationCard(i%3==0?0:(i*2)%13+1,i%4,NSMakeRect(4,4,112,156),back,photo);

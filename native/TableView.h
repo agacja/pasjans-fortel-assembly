@@ -86,6 +86,7 @@
 @end
 
 void PFDrawCelebrationCard(NSInteger rank,NSInteger suit,NSRect rect,NSImage *back,NSImage *photo);
+void PFSetCardArtDirectory(NSString *path);
 
 @interface PFTableView (TimeMachine)
 - (void)timeMachine:(id)sender;

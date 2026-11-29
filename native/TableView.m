@@ -67,20 +67,45 @@ static void CourtHalf(NSInteger rank, NSColor *ink) {
     Line(NSMakePoint(40,46),NSMakePoint(44,46),ink,1.2); Line(NSMakePoint(52,46),NSMakePoint(56,46),ink,1.2);
     Line(NSMakePoint(48,46),NSMakePoint(46,53),ink,1); Line(NSMakePoint(46,53),NSMakePoint(50,53),ink,1); Line(NSMakePoint(44,57),NSMakePoint(52,57),ink,1);
 }
+// Beagle Deck faces: one PNG per card in Resources/beagle-deck (or a folder set by
+// the sprite exporter). Missing art falls back to the vector faces below.
+static NSString *PFCardArtDirectory=nil;
+void PFSetCardArtDirectory(NSString *path) { [PFCardArtDirectory release]; PFCardArtDirectory=[path copy]; }
+static NSImage *PFCardFaceImage(NSInteger rank, NSInteger suit) {
+    static NSMutableDictionary *cache=nil;
+    if(rank<1 || rank>13 || suit<0 || suit>3) return nil;
+    if(!cache) cache=[[NSMutableDictionary alloc] init];
+    NSArray *ranks=@[@"A",@"2",@"3",@"4",@"5",@"6",@"7",@"8",@"9",@"10",@"J",@"Q",@"K"], *suits=@[@"spades",@"hearts",@"diamonds",@"clubs"];
+    NSString *folder=PFCardArtDirectory ?: [[[NSBundle mainBundle] resourcePath] stringByAppendingPathComponent:@"beagle-deck"];
+    NSString *path=[folder stringByAppendingPathComponent:[NSString stringWithFormat:@"%@-%@.png",ranks[rank-1],suits[suit]]];
+    id image=cache[path];
+    if(!image) { image=[[[NSImage alloc] initWithContentsOfFile:path] autorelease] ?: (id)[NSNull null]; cache[path]=image; }
+    return image==[NSNull null] ? nil : image;
+}
 static void DrawCard(NSDictionary *card, NSRect rect, BOOL selected, CGFloat alpha, NSImage *cardBack, NSImage *cardPhoto) {
     [NSGraphicsContext saveGraphicsState]; CGContextRef context=(CGContextRef)[[NSGraphicsContext currentContext] graphicsPort]; CGContextSetAlpha(context,alpha);
     NSBezierPath *outline=[NSBezierPath bezierPathWithRoundedRect:rect xRadius:6 yRadius:6];
     NSShadow *shadow=[[[NSShadow alloc] init] autorelease]; [shadow setShadowColor:C(0,0,0,.24)]; [shadow setShadowOffset:NSMakeSize(0,-2)]; [shadow setShadowBlurRadius:3]; [shadow set];
     [C(.976,.953,.910,1) setFill]; [outline fill]; [shadow setShadowColor:[NSColor clearColor]]; [shadow set];
     [C(.85,.84,.77,1) setStroke]; [outline setLineWidth:.7]; [outline stroke];
+    NSImage *faceArt=[card[@"up"] boolValue] ? PFCardFaceImage([card[@"rank"] integerValue],[card[@"suit"] integerValue]) : nil;
+    if(faceArt) {
+        [NSGraphicsContext saveGraphicsState]; [outline addClip];
+        [faceArt drawInRect:rect fromRect:NSZeroRect operation:NSCompositeSourceOver fraction:1 respectFlipped:YES hints:@{NSImageHintInterpolation:@(NSImageInterpolationHigh)}];
+        [NSGraphicsContext restoreGraphicsState];
+        if(selected) { [Gold() setStroke]; [outline setLineWidth:3]; [outline stroke]; }
+        [NSGraphicsContext restoreGraphicsState];
+        return;
+    }
     if(selected) { [Gold() setStroke]; [outline setLineWidth:3]; [outline stroke]; }
     if(![card[@"up"] boolValue]) [outline addClip];
     NSAffineTransform *transform=[NSAffineTransform transform]; [transform translateXBy:rect.origin.x yBy:rect.origin.y]; [transform scaleXBy:rect.size.width/112 yBy:rect.size.height/156]; [transform concat];
     if(![card[@"up"] boolValue]) {
         if(cardBack) {
+            // The back artwork already carries the framed photograph.
             [cardBack drawInRect:NSMakeRect(0,0,112,156) fromRect:NSZeroRect operation:NSCompositeSourceOver fraction:1 respectFlipped:YES hints:@{NSImageHintInterpolation:@(NSImageInterpolationHigh)}];
         }
-        if(cardPhoto) {
+        else if(cardPhoto) {
             // Crop the shared photograph at draw time.
             NSRect oval=NSMakeRect(20.16,28.97,71.68,98.06);
             [NSGraphicsContext saveGraphicsState];
