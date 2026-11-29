@@ -1,17 +1,16 @@
 #import "TableView.h"
 #import "MahjongDraw.h"
 
-static NSColor *MC(CGFloat r,CGFloat g,CGFloat b) { return [NSColor colorWithCalibratedRed:r green:g blue:b alpha:1]; }
 static void Label(NSString *s,NSRect box,CGFloat size,BOOL serif,NSColor *color) {
-    NSFont *font=[NSFont fontWithName:serif?@"Georgia":@"Helvetica" size:size]?:[NSFont systemFontOfSize:size];
+    NSFont *font=serif?PFDisplayFont(size):[NSFont systemFontOfSize:size];
     NSDictionary *a=@{NSFontAttributeName:font,NSForegroundColorAttributeName:color};
     NSString *text=s?:@""; NSUInteger n=text.length;
     while(n>0 && [text sizeWithAttributes:a].width>box.size.width) text=[[s substringToIndex:--n] stringByAppendingString:@"…"];
     [text drawAtPoint:NSMakePoint(box.origin.x,NSMidY(box)-[text sizeWithAttributes:a].height/2) withAttributes:a];
 }
 static void Panel(NSRect box) {
-    NSBezierPath *p=[NSBezierPath bezierPathWithRoundedRect:box xRadius:9 yRadius:9];
-    [MC(.10,.27,.23) setFill];[p fill];[MC(.29,.43,.33) setStroke];[p stroke];
+    NSBezierPath *p=[NSBezierPath bezierPathWithRoundedRect:box xRadius:16 yRadius:16];
+    [PFHex(0x261e45) setFill];[p fill];[PFHex(0x3f3573) setStroke];[p stroke];
 }
 static NSString *ActionTitle(NSDictionary *a) {
     NSString *kind=a[@"kind"];NSInteger t=[a[@"tile"] integerValue];
@@ -28,12 +27,9 @@ static NSString *Clock(NSDictionary *s) { NSInteger t=[s[@"elapsed"] integerValu
 - (void)layoutMahjong {
     CGFloat w=self.bounds.size.width,h=self.bounds.size.height,pad=w<900?24:36;
     PFBoardLayout layout={0};layout.compact=YES;layout.padding=pad;layout.stockY=142;layout.clockY=80;layout.statusY=h-54;layout.footerY=h-25;self.boardLayout=layout;
-    CGFloat buttonWidth=w<900?91:112,newX=w-pad-110;
-    self.dealButton.frame=NSMakeRect(newX,13,110,36);self.helpButton.frame=NSMakeRect(newX-43,13,30,36);
-    self.hintButton.frame=NSMakeRect(newX-43-buttonWidth,13,buttonWidth,36);self.undoButton.frame=NSMakeRect(newX-43-buttonWidth-90,13,85,36);
-    self.extrasButton.frame=NSMakeRect(self.undoButton.frame.origin.x-88,13,82,36);
+    [self layoutToolbarCompact:YES];
     self.undoButton.enabled=self.game.history.count>0;self.hintButton.enabled=![self.game finished] && (![self.game isMahjongTable] || !PFMJNeedsComputer(self.game.state));self.dealButton.enabled=YES;
-    self.finishButton.title=@"Potasuj płytki";self.finishButton.frame=NSMakeRect(w-pad-140,h-55,140,28);self.finishButton.hidden=![self.game isMahjongSolo] || [self.game finished];
+    self.finishButton.title=@"Potasuj płytki";self.finishButton.frame=NSMakeRect(w-pad-140,h-57,140,34);self.finishButton.hidden=![self.game isMahjongSolo] || [self.game finished];
     for(NSButton *button in self.mahjongButtons) button.hidden=YES;
     [self.hits removeAllObjects];
     if([self.game isMahjongSolo]) {
@@ -59,20 +55,18 @@ static NSString *Clock(NSDictionary *s) { NSInteger t=[s[@"elapsed"] integerValu
 }
 - (void)drawMahjong:(NSRect)dirtyRect {
     CGFloat w=self.bounds.size.width,h=self.bounds.size.height,pad=w<900?24:36;
-    NSGradient *background=[[[NSGradient alloc] initWithStartingColor:MC(.13,.32,.27) endingColor:MC(.055,.20,.17)] autorelease];[background drawInRect:self.bounds angle:90];
-    NSColor *cream=MC(.96,.94,.86),*muted=MC(.72,.82,.73),*gold=MC(.87,.74,.49);
-    if(NSContainsRect(NSMakeRect(w-pad-292,78,96,43),dirtyRect)) { Label(Clock(self.game.state),NSMakeRect(w-pad-292,80,94,39),23,YES,cream);return; }
+    PFDrawTableSurface(self.bounds,128,h-64);
+    NSColor *cream=PFNightInk(),*muted=PFNightMuted(),*gold=PFAccent();
+    if(NSContainsRect(NSMakeRect(w-pad-292,78,96,43),dirtyRect)) { Label(Clock(self.game.state),NSMakeRect(w-pad-292,80,94,39),23,YES,PFInk());return; }
     [self layoutMahjong];BOOL solo=[self.game isMahjongSolo];
-    Label(@"Pasjans Fortel.",NSMakeRect(pad,8,310,42),28,YES,cream);
-    [MC(.30,.44,.35) setFill];NSRectFill(NSMakeRect(pad,62,w-2*pad,1));
+    [self drawBrandCompact:YES];
     NSInteger level=[self.game.state[@"difficulty"] integerValue];
-    Label(@[@"POZIOM: ŁATWY",@"POZIOM: STANDARDOWY",@"POZIOM: TRUDNY"][level],NSMakeRect(pad,72,260,17),10,NO,muted);
-    Label(solo?@"Mahjong · solo":@"Mahjong · 4 graczy",NSMakeRect(pad,91,290,28),22,YES,cream);
-    PFMJDrawPortrait(NSMakeRect(pad+310,76,43,48),self.cardPhoto,1);
+    Label(@[@"Poziom: łatwy",@"Poziom: standardowy",@"Poziom: trudny"][level],NSMakeRect(pad,69,290,19),13,NO,PFMuted());
+    Label(solo?@"Mahjong · solo":@"Mahjong · 4 graczy",NSMakeRect(pad,89,300,30),24,YES,PFInk());
     NSUInteger remaining=0;for(NSDictionary *tile in self.game.state[@"tiles"]) if(![tile[@"removed"] boolValue]) remaining++;
     NSString *count=solo?[NSString stringWithFormat:@"%lu / %lu",(unsigned long)([self.game.state[@"tiles"] count]-remaining)/2,(unsigned long)[self.game.state[@"tiles"] count]/2]:[NSString stringWithFormat:@"%lu",(unsigned long)[self.game.state[@"wall"] count]];
     NSArray *values=@[Clock(self.game.state),[self.game.state[@"moves"] stringValue],count],*labels=@[@"CZAS",@"RUCHY",solo?@"PARY":@"W MURZE"];
-    for(NSUInteger i=0;i<3;i++) { CGFloat x=w-pad-292+i*100;Label(labels[i],NSMakeRect(x,63,92,16),10,NO,muted);Label(values[i],NSMakeRect(x,80,94,39),23,YES,cream); }
+    for(NSUInteger i=0;i<3;i++) { CGFloat x=w-pad-292+i*100;Label(labels[i],NSMakeRect(x,63,92,16),12,NO,PFMuted());Label(values[i],NSMakeRect(x,80,94,39),23,YES,PFInk()); }
     if(solo) {
         for(NSDictionary *hit in self.hits) {
             NSNumber *i=hit[@"ref"][@"index"];BOOL selected=[self.selection[@"index"] isEqual:i] || [self.hintMove[@"a"] isEqual:i] || [self.hintMove[@"b"] isEqual:i];
@@ -88,13 +82,13 @@ static NSString *Clock(NSDictionary *s) { NSInteger t=[s[@"elapsed"] integerValu
             x=box.origin.x+10;for(NSDictionary *meld in melds) { for(NSNumber *tile in meld[@"tiles"]) { PFMJDrawTile([meld[@"concealed"] boolValue]?-1:tile.integerValue,NSMakeRect(x,202,12,17),NO,YES,self.cardPhoto);x+=13; } x+=4; }
         }
         CGFloat lastX=w-pad-98;NSInteger last=[s[@"lastTile"] integerValue];
-        Label(@"OSTATNI ODRZUT",NSMakeRect(lastX,141,102,18),9,NO,muted);
+        Label(@"OSTATNI ODRZUT",NSMakeRect(lastX-4,141,110,18),11,NO,muted);
         if(last>=0) PFMJDrawTile(last,NSMakeRect(lastX+25,165,39,55),[s[@"phase"] isEqual:@"claim"],YES,self.cardPhoto);
         else PFMJDrawPortrait(NSMakeRect(lastX+20,164,49,58),self.cardPhoto,1);
         CGFloat poolWidth=(w-2*pad)/4,poolHeight=h-434;
         for(NSInteger player=0;player<4;player++) {
             CGFloat x=pad+player*poolWidth;NSArray *drops=s[@"discards"][player];
-            Label([NSString stringWithFormat:@"%@ · %lu",player==0?@"TWOJE ODRZUTY":PFMJPlayerName(player),(unsigned long)drops.count],NSMakeRect(x+6,242,poolWidth-12,18),10,NO,muted);
+            Label([NSString stringWithFormat:@"%@ · %lu",player==0?@"TWOJE ODRZUTY":PFMJPlayerName(player),(unsigned long)drops.count],NSMakeRect(x+6,242,poolWidth-12,18),12,NO,muted);
             NSUInteger columns=MAX(1,(NSUInteger)((poolWidth-16)/25)),rows=MAX(1,(drops.count+columns-1)/columns);
             CGFloat tw=MIN(23,MIN((poolWidth-16)/columns-3,(poolHeight-6)/rows/1.4-2));
             for(NSUInteger i=0;i<drops.count;i++) PFMJDrawTile([drops[i] integerValue],NSMakeRect(x+8+(i%columns)*(tw+3),264+(i/columns)*(tw*1.4+3),tw,tw*1.4),NO,YES,self.cardPhoto);
@@ -102,9 +96,9 @@ static NSString *Clock(NSDictionary *s) { NSInteger t=[s[@"elapsed"] integerValu
         for(NSDictionary *hit in self.hits) PFMJDrawTile([hit[@"type"] integerValue],[hit[@"frame"] rectValue],[hit[@"ref"] isEqual:self.selection],YES,self.cardPhoto);
         CGFloat x=self.tableBottom,tw=self.cardWidth*.65;for(NSDictionary *meld in s[@"melds"][0]) { x+=5;for(NSNumber *tile in meld[@"tiles"]) { PFMJDrawTile(tile.integerValue,NSMakeRect(x,h-125,tw,tw*1.4),NO,YES,self.cardPhoto);x+=tw+5; } }
     }
-    Label(self.status,NSMakeRect(pad,h-54,w-2*pad-(self.finishButton.hidden?0:156),26),13,NO,muted);
-    [MC(.30,.44,.35) setFill];NSRectFill(NSMakeRect(pad,h-25,w-2*pad,1));
-    Label(solo?@"Wolny bok + odkryta góra. Znajdź dwie identyczne płytki.":@"Zasady domowe · 4 układy + para · Kliknij płytkę i Odrzuć albo kliknij dwukrotnie.",NSMakeRect(pad,h-22,w-2*pad,19),11,NO,muted);
+    Label(self.status,NSMakeRect(pad,h-54,w-2*pad-(self.finishButton.hidden?0:156),26),14,NO,PFInk());
+    [PFLine() setFill];NSRectFill(NSMakeRect(pad,h-25,w-2*pad,1));
+    Label(solo?@"Wolny bok + odkryta góra. Znajdź dwie identyczne płytki.":@"Zasady domowe · 4 układy + para · Kliknij płytkę i Odrzuć albo kliknij dwukrotnie.",NSMakeRect(pad,h-22,w-2*pad,19),12,NO,PFMuted());
 }
 - (void)mahjongClick:(NSDictionary *)hit doubleClick:(BOOL)doubleClick {
     if(!hit || [self.game finished]) return;NSInteger i=[hit[@"ref"][@"index"] integerValue];

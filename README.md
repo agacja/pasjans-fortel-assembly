@@ -4,6 +4,12 @@ A card game with my dog on the deck. It got a little out of hand: Fortel can now
 
 The app is native Objective-C/AppKit, works offline and has a Polish interface. There are four games, each with three difficulty levels: Klondike, FreeCell, Mahjong Solitaire and four-player Mahjong against three computer opponents. The last one uses house rules: four melds and a pair, with Chow, Pung and Kong, but no fan scoring or special hands.
 
+## Interface
+
+The native interface takes its lavender surfaces, violet selections, dark playing table and serif headings from [Astro’s design system](https://github.com/agacja/Astro/tree/main/astro-charts/src/redesign). Fortel’s original photo and deck artwork are preserved. The chooser has explicit selection marks, readable difficulty descriptions, keyboard focus outlines, and labelled help and hint controls. No web runtime or internet connection is needed.
+
+Preview: [game chooser](docs/chooser.png) · [playing table](docs/table.png).
+
 ## Fortel's tricks
 
 Open **Dodatki** in the game window or game chooser.
